@@ -1294,6 +1294,112 @@ input.ltr-field {
   gap: 8px;
 }
 
+/* Developer credit and contact links */
+.dev-credit {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border);
+}
+.dev-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.dev-name {
+  color: var(--text);
+  font-weight: 600;
+}
+.dev-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+}
+.dev-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.dev-number,
+.dev-mail {
+  color: var(--text-2);
+  font-weight: 500;
+  text-decoration: none;
+  unicode-bidi: isolate;
+  border-radius: 6px;
+}
+.dev-number:hover,
+.dev-mail:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dev-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+.dev-action {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--primary);
+  transition:
+    transform 0.15s var(--ease),
+    background-color 0.15s var(--ease),
+    border-color 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+.dev-action svg {
+  width: 18px;
+  height: 18px;
+}
+.dev-action.is-sms {
+  color: var(--accent);
+}
+.dev-action.is-whatsapp {
+  color: #ffffff;
+  background: #1f9d57;
+  border-color: #1f9d57;
+}
+.dev-action:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary-line);
+  background: var(--primary-soft);
+}
+.dev-action.is-sms:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.dev-action.is-whatsapp:hover {
+  background: #188a4b;
+  border-color: #188a4b;
+}
+.dev-number:focus-visible,
+.dev-mail:focus-visible,
+.dev-action:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dev-action,
+  .dev-action:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
 /* ---------- Toast ---------- */
 .toast {
   position: fixed;
