@@ -1,7 +1,10 @@
 {
+  "id": "/",
   "name": "Ophthalmology AI — Physician Survey",
   "short_name": "Ophthalmology AI",
   "description": "Help shape an AI model built for ophthalmologists.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "display": "browser",
   "background_color": "#060B16",
