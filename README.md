@@ -99,7 +99,11 @@ public/css/            Styles (dark/light themes, RTL, responsive)
 public/img/ai/         AI product logos (trademarks of their owners; sources in NOTICE.txt)
 public/img/makers/     Device manufacturer logos (trademarks of their owners; sources in NOTICE.txt)
 assets/fonts/          IBM Plex Sans Arabic (SIL Open Font License), used for PDF export
+public/og-image.jpg    Link-preview image (1200×630) shown by WhatsApp, Messenger, Telegram, LinkedIn, X…
+public/favicon.ico, apple-touch-icon.png, site.webmanifest, img/icon-*.png   Browser and phone icons
 ```
+
+The link-preview title, description and image are set by the `og:` and `twitter:` tags at the top of `views/index.html`; they use the full site address (`https://ophthalmology-ai.vercel.app`), so update them if the site moves to another domain. Messaging apps cache previews, so an already-shared link may keep its old preview for a while.
 
 To add or rename a subspecialty, AI tool, device or manufacturer: add its key in `public/js/schema.js` and its label in `public/js/i18n.js` (in all three languages; device and manufacturer names are written once, in English, and shown in English in every language). To give an AI tool or a manufacturer a logo, save it in `public/img/ai/` or `public/img/makers/` (manufacturers: PNG with a transparent background, about 96 px high) and add the key and file name to `AI_TOOL_LOGOS` or `MAKER_LOGOS` in `public/js/tool-logos.js`. Choices without a logo show a neutral icon.
 
