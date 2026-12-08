@@ -1,0 +1,119 @@
+# Ophthalmology AI — Physician Survey
+
+A survey site for ophthalmologists and eye surgeons, built to collect input for an AI model specialised in ophthalmology, plus a password-protected admin dashboard.
+
+- **Survey page** (`/`): name, specialty (fixed: Ophthalmology), subspecialty (17 options incl. "Other"), email, personal phone, AI tools used (multi-select, grouped, with each product's official logo), the examination and pre-operative devices used in their clinic or hospital (multi-select, device names in English, with "Other"), the companies that make those devices (multi-select, with each company's logo, "Not sure" and "Other"), what doctors look for in AI today, missing features they want, and whether they agree to use the first trial version free of charge and send suggestions (agree / do not agree). Before submitting, a privacy statement explains that the data is confidential, not used for marketing or commercial purposes, and collected only for research; then a consent checkbox.
+- **Admin dashboard** (`/admin`): sign-in, statistics, charts, search, filtering (subspecialty, AI tool, device, manufacturer, free-trial answer, date range), sorting, paging, response details, delete, password change, and export to **CSV, Excel (XLSX) and PDF** (the PDF shows each AI tool and manufacturer with its logo). Exports contain the filtered rows in the current order and use the dashboard's current language.
+- **Three languages:** English (default), Arabic (full right-to-left layout) and French. Share a direct link in another language with `?lang=ar` or `?lang=fr`.
+- **Three appearance modes:** Dark (default), Light and System. Colour contrast is checked in both themes.
+- **Responsive** on phones, tablets and desktops.
+
+## Requirements
+
+- [Node.js](https://nodejs.org) 20.12 or newer (22 LTS recommended).
+
+## Run it
+
+```powershell
+npm install
+npm start
+```
+
+Then open:
+
+- Survey: <http://localhost:3000/>
+- Admin: <http://localhost:3000/admin>
+
+On the **first start**, if `ADMIN_PASSWORD` is not set, a strong admin password is generated and **printed once in the console**. Save it, or set your own:
+
+```powershell
+npm run set-password
+```
+
+You can also change the password from the dashboard (key icon in the top bar).
+
+## Configuration
+
+Copy `.env.example` to `.env` and adjust as needed:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3000` | Port to listen on |
+| `DATA_DIR` | `data` | Where `responses.json` and `admin.json` are stored |
+| `ADMIN_PASSWORD` | (generated) | Admin password used on first start only (min. 10 characters) |
+| `ADMIN_PATH` | `/admin` | URL path of the dashboard. A less obvious path adds a little protection |
+| `SESSION_TTL_MINUTES` | `120` | Admin sessions expire after this much inactivity (12 h maximum) |
+| `SECURE_COOKIES` | `false` | Set to `true` in production behind HTTPS |
+| `TRUST_PROXY` | (off) | Set to `1` behind a reverse proxy so rate limits use the real client IP |
+| `SUBMIT_LIMIT_PER_HOUR` | `20` | Survey submissions allowed per IP per hour |
+
+## Security measures
+
+- The admin password is stored only as a salted **scrypt** hash and compared in constant time.
+- Admin sessions use random tokens in `HttpOnly`, `SameSite=Strict` cookies (plus `Secure` over HTTPS), with idle and absolute expiry. Changing the password signs out all other sessions.
+- **Brute-force protection:** 5 wrong passwords from one IP lock sign-in for 15 minutes.
+- Cross-site requests are rejected: JSON-only APIs plus an Origin check.
+- A strict Content-Security-Policy (no inline scripts), `X-Frame-Options: DENY`, `nosniff`, and HSTS over HTTPS.
+- The admin page is not linked from the survey and carries `noindex`.
+- Survey spam protection: per-IP rate limit, a hidden honeypot field, duplicate-email detection, and validation of every field on the server.
+- CSV exports neutralise spreadsheet formula injection.
+
+## Deploying
+
+### On Vercel
+
+Vercel's disk is temporary, so on Vercel the app keeps responses, the admin password, sessions and rate limits in **Upstash Redis** (free tier available) instead of `data/`.
+
+1. Import the GitHub repository in Vercel (**Add New → Project**). No build settings are needed: Vercel detects Express, runs `server.js` as a function and serves `public/` from its CDN (`vercel.json` adds the security headers to those files).
+2. In the project, open **Storage → Upstash (Redis) → Create/Connect** and connect the database to the project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+3. In **Settings → Environment Variables**, add `ADMIN_PASSWORD` (at least 10 characters). It is used the first time someone signs in; change the password later from the dashboard.
+4. **Redeploy** (Deployments → ⋯ → Redeploy) so the new variables are used. Every push to `main` then deploys automatically.
+
+Until Redis is connected the survey shows an error when sending and the API answers `503`. If the admin password is lost, run `npm run set-password` locally with `KV_REST_API_URL` and `KV_REST_API_TOKEN` copied from the Vercel project; it signs everyone out. Vercel limits a response to 4.5 MB, so for a very large PDF export, export filtered parts.
+
+### On your own server
+
+1. Run behind **HTTPS** (for example Nginx/Caddy, or a platform such as Render, Railway or Fly.io). Set `SECURE_COOKIES=true` and `TRUST_PROXY=1`.
+2. Keep `DATA_DIR` on a **persistent disk** and **back it up**. It holds the doctors' personal data.
+3. Set `ADMIN_PASSWORD` (or run `npm run set-password` once on the server).
+
+## Project structure
+
+```
+server.js              Express server, API routes, security headers
+src/config.js          Settings (.env)
+src/store.js           Atomic JSON storage (local server)
+src/auth.js            Password hashing, sessions, rate limiting
+src/backend.js         Chooses local files or Redis
+src/redis.js           Upstash Redis REST client; src/redis-store.js: the Redis versions of the above (Vercel)
+vercel.json            Security headers for files served by Vercel's CDN
+src/export/            CSV, XLSX (built-in writer) and PDF (Arabic shaping & bidi, AI and manufacturer logos)
+public/index.html      Survey page
+views/admin.html       Admin dashboard
+public/js/i18n.js      All texts in English, Arabic and French
+public/js/schema.js    Subspecialties, AI tools, devices, manufacturers, validation (shared by browser and server)
+public/js/tool-logos.js Which logo file belongs to each AI tool and manufacturer
+public/css/            Styles (dark/light themes, RTL, responsive)
+public/img/ai/         AI product logos (trademarks of their owners; sources in NOTICE.txt)
+public/img/makers/     Device manufacturer logos (trademarks of their owners; sources in NOTICE.txt)
+assets/fonts/          IBM Plex Sans Arabic (SIL Open Font License), used for PDF export
+```
+
+To add or rename a subspecialty, AI tool, device or manufacturer: add its key in `public/js/schema.js` and its label in `public/js/i18n.js` (in all three languages; device and manufacturer names are written once, in English, and shown in English in every language). To give an AI tool or a manufacturer a logo, save it in `public/img/ai/` or `public/img/makers/` (manufacturers: PNG with a transparent background, about 96 px high) and add the key and file name to `AI_TOOL_LOGOS` or `MAKER_LOGOS` in `public/js/tool-logos.js`. Choices without a logo show a neutral icon.
+
+---
+
+## ملخص بالعربية
+
+صفحة استطلاع رأي لأطباء طب وجراحة العيون، تخدم مشروع تطوير نموذج ذكاء اصطناعي متخصص في هذا المجال، ومعها لوحة إدارة محمية بكلمة مرور.
+
+- **التشغيل:** ثبّت Node.js ثم نفّذ `npm install` ثم `npm start`، وافتح `http://localhost:3000` للاستطلاع و`http://localhost:3000/admin` للوحة الإدارة.
+- **كلمة مرور الإدارة:** تظهر مرة واحدة في نافذة الأوامر عند أول تشغيل، ويمكن تغييرها بالأمر `npm run set-password` أو من داخل اللوحة.
+- **اللغات:** الإنجليزية (الافتراضية) والعربية والفرنسية. يمكن مشاركة رابط بالعربية مباشرة: `/?lang=ar`.
+- **المظهر:** داكن (افتراضي) أو فاتح أو حسب النظام.
+- **الأسئلة:** تشمل أدوات الذكاء الاصطناعي المستخدمة، وأجهزة الفحص والتحضير في العيادة أو المستشفى (بأسمائها الإنجليزية)، والشركات المصنّعة لها مع شعار كل شركة. كل هذه الأسئلة تقبل أكثر من اختيار.
+- **قبل الإرسال:** سؤال عن الموافقة على استخدام أول نسخة تجريبية مجاناً وتقديم المقترحات (موافق / غير موافق)، ثم بيان الخصوصية (البيانات سرية، ولا تُستخدم لأغراض تسويقية أو تجارية، وغرضها بحثي وعلمي بحت)، ثم مربع الموافقة.
+- **التصدير:** CSV وExcel وPDF، مع دعم كامل للنص العربي، ويشمل التصدير النتائج المفلترة بالترتيب الحالي.
+- **الحماية:** تشفير كلمة المرور، وقفل الدخول بعد ٥ محاولات خاطئة، وجلسات آمنة، وحماية من الطلبات الخارجية والرسائل المزعجة.
+- **عند النشر:** استخدم HTTPS، واحتفظ بنسخة احتياطية من مجلد `data` لأنه يحتوي على بيانات الأطباء.
+- **على Vercel:** تُحفظ البيانات في قاعدة Upstash Redis بدلاً من مجلد `data`. اربط القاعدة من تبويب Storage في مشروع Vercel، وأضف المتغير `ADMIN_PASSWORD` (١٠ أحرف على الأقل) ثم أعد النشر. التفاصيل في قسم Deploying أعلاه.

@@ -1,0 +1,38 @@
+Device manufacturer logos
+=========================
+
+These logos are trademarks of their owners. They are shown only to identify each
+manufacturer next to its name in the survey, the admin dashboard and the exports.
+They do not imply endorsement. Each file was downloaded on 2026-12-08 (from the
+company's own website unless noted below), then converted to PNG, trimmed and
+resized to 96 px high.
+Slogans and secondary text were removed so the name stays readable at small size.
+
+zeiss.png       ZEISS logo symbol from the icon sprite on https://www.zeiss.com/meditec/
+topcon.png      https://topconhealthcare.com/ ("Topcon Healthcare" logo; "Healthcare" removed)
+nidek.png       https://www.nidek.com/img/logo.png
+haagstreit.png  https://haag-streit.com/static/img/Haag-Streit_Logo.svg (slogan removed)
+oculus.png      https://www.oculus.de/en/ (white "reverse" logo; white parts recoloured dark)
+canon.png       https://global.canon/01cmn/img/common/logo.svg ("Global" removed)
+tomey.png       "tomey" logo glyph from the icon font of https://www.tomey.co.jp/
+                (www.tomey.com redirects there), in the site's logo colour #003f71
+reichert.png    https://www.reichert.com/ (Reichert / AMETEK logo; white background and slogan removed)
+visionix.png    https://www.visionix.com/ ("formerly Luneau Technology | Optovue" removed)
+keeler.png      https://www.keelerglobal.com/wp-content/uploads/2024/02/logo.svg
+                (white logo; white parts recoloured dark; slogan removed)
+optopol.png     https://optopol.com/wp-content/uploads/2025/02/Optopol_logo.png
+cso.png         https://csoitalia.it/ (white logo "logo_bianco"; recoloured dark)
+alcon.png       https://www.alcon.com/ (white logo; recoloured dark)
+
+The websites of Heidelberg Engineering and Huvitz refuse automated downloads, so
+these two logos come from other sources:
+
+heidelberg.png  Wikimedia Commons, "File:Heidelberg Engineering Logo.svg"
+                https://commons.wikimedia.org/wiki/File:Heidelberg_Engineering_Logo.svg
+                (uploaded 2012; the uploader took it from a Heidelberg Engineering document)
+huvitz.png      Huvitz brand page of Remma, a French distributor of Huvitz devices
+                https://remma.fr/en/brand/huvitz (white background removed)
+
+To replace a logo with a newer official file, overwrite <key>.png here
+(transparent background, about 96 px high). New logos go in MAKER_LOGOS in
+public/js/tool-logos.js.

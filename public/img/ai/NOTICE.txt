@@ -1,0 +1,28 @@
+AI product logos
+
+All logos in this folder are trademarks of their respective owners. They are used here
+only to identify each product in the survey. Their use does not imply endorsement.
+
+General AI assistants
+  chatgpt, claude, gemini, copilot, perplexity, deepseek, grok, meta, mistral (.svg)
+  Source: Lobe Icons (@lobehub/icons-static-svg 1.107.0, https://github.com/lobehub/lobe-icons),
+  MIT License, Copyright (c) 2023 LobeHub.
+  Owners: OpenAI, Anthropic, Google, Microsoft, Perplexity AI, DeepSeek, xAI, Meta, Mistral AI.
+
+Ophthalmic AI (taken from each company's official website, December 2026)
+  lumineticscore.png  Symbol cropped from the "LumineticsCore Primary" logo,
+                      https://www.digitaldiagnostics.com (Digital Diagnostics Inc.)
+  eyeart.svg          "Eyenuk Symbol", https://www.eyenuk.com (Eyenuk, Inc.).
+                      The site's white variant, recoloured to the brand's dark ink (#171A25)
+                      used in its official favicon.
+  aeye.svg            "logo-mark", https://www.aeyehealth.com (AEYE Health, Inc.)
+
+Clinical AI
+  openevidence.png    Official app icon (resized to 96x96) from the OpenEvidence App Store
+                      listing, publisher OpenEvidence Inc.,
+                      https://apps.apple.com/us/app/openevidence/id6612007783
+                      (openevidence.com itself is not reachable from the region where this was built).
+
+To add or replace a logo, save it here and list the tool key and file name in TOOL_LOGOS
+in public/js/survey.js. Remove any `style` attributes from SVGs: the site's
+Content-Security-Policy blocks inline styles.
