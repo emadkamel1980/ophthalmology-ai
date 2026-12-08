@@ -66,7 +66,7 @@ Copy `.env.example` to `.env` and adjust as needed:
 
 Vercel's disk is temporary, so on Vercel the app keeps responses, the admin password, sessions and rate limits in **Upstash Redis** (free tier available) instead of `data/`.
 
-1. Import the GitHub repository in Vercel (**Add New → Project**). No build settings are needed: Vercel detects Express, runs `server.js` as a function and serves `public/` from its CDN (`vercel.json` adds the security headers to those files).
+1. Import the GitHub repository in Vercel (**Add New → Project**). No build settings are needed: Vercel detects Express, runs `server.js` as a function and serves `public/` from its CDN (`vercel.json` adds security headers to those files; the pages in `views/` are served by the function).
 2. In the project, open **Storage → Upstash (Redis) → Create/Connect** and connect the database to the project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 3. In **Settings → Environment Variables**, add `ADMIN_PASSWORD` (at least 10 characters). It is used the first time someone signs in; change the password later from the dashboard.
 4. **Redeploy** (Deployments → ⋯ → Redeploy) so the new variables are used. Every push to `main` then deploys automatically.
@@ -90,7 +90,7 @@ src/backend.js         Chooses local files or Redis
 src/redis.js           Upstash Redis REST client; src/redis-store.js: the Redis versions of the above (Vercel)
 vercel.json            Security headers for files served by Vercel's CDN
 src/export/            CSV, XLSX (built-in writer) and PDF (Arabic shaping & bidi, AI and manufacturer logos)
-public/index.html      Survey page
+views/index.html       Survey page
 views/admin.html       Admin dashboard
 public/js/i18n.js      All texts in English, Arabic and French
 public/js/schema.js    Subspecialties, AI tools, devices, manufacturers, validation (shared by browser and server)

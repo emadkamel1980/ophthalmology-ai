@@ -150,9 +150,10 @@ const noStore = (req, res, next) => {
 // ---------------------------------------------------------------------------
 // Pages & static assets
 // ---------------------------------------------------------------------------
+// The pages live in views/ (not public/) so that Vercel bundles them with the server function.
 app.get('/', (req, res) => {
   res.set('Cache-Control', 'no-cache');
-  res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+  res.sendFile(path.join(VIEWS_DIR, 'index.html'));
 });
 
 app.get([config.adminPath, `${config.adminPath}/`], (req, res) => {
