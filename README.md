@@ -2,6 +2,8 @@
 
 A survey site for ophthalmologists and eye surgeons, built to collect input for an AI model specialised in ophthalmology, plus a password-protected admin dashboard.
 
+**Live site:** https://ophthalmology-ai.vercel.app (survey) · https://ophthalmology-ai.vercel.app/admin (dashboard). Deployed on Vercel from this repository; every push to `main` deploys automatically.
+
 - **Survey page** (`/`): name, specialty (fixed: Ophthalmology), subspecialty (17 options incl. "Other"), email, personal phone, AI tools used (multi-select, grouped, with each product's official logo), the examination and pre-operative devices used in their clinic or hospital (multi-select, device names in English, with "Other"), the companies that make those devices (multi-select, with each company's logo, "Not sure" and "Other"), what doctors look for in AI today, missing features they want, and whether they agree to use the first trial version free of charge and send suggestions (agree / do not agree). Before submitting, a privacy statement explains that the data is confidential, not used for marketing or commercial purposes, and collected only for research; then a consent checkbox.
 - **Admin dashboard** (`/admin`): sign-in, statistics, charts, search, filtering (subspecialty, AI tool, device, manufacturer, free-trial answer, date range), sorting, paging, response details, delete, password change, and export to **CSV, Excel (XLSX) and PDF** (the PDF shows each AI tool and manufacturer with its logo). Exports contain the filtered rows in the current order and use the dashboard's current language.
 - **Three languages:** English (default), Arabic (full right-to-left layout) and French. Share a direct link in another language with `?lang=ar` or `?lang=fr`.
