@@ -4,7 +4,9 @@
     var LANGS = ['en', 'ar', 'fr'];
     var THEMES = ['dark', 'light', 'system'];
     var params = new URLSearchParams(window.location.search);
-    var lang = params.get('lang') || localStorage.getItem('oai.lang') || 'en';
+    // /ar and /fr are the Arabic and French addresses of the survey; on / the saved choice applies.
+    var fromPath = /^\/(ar|fr)\/?$/.exec(window.location.pathname);
+    var lang = (fromPath && fromPath[1]) || params.get('lang') || localStorage.getItem('oai.lang') || 'en';
     if (LANGS.indexOf(lang) < 0) lang = 'en';
     var pref = localStorage.getItem('oai.theme') || 'dark';
     if (THEMES.indexOf(pref) < 0) pref = 'dark';

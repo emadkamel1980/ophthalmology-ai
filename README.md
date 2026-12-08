@@ -6,7 +6,7 @@ A survey site for ophthalmologists and eye surgeons, built to collect input for 
 
 - **Survey page** (`/`): name, specialty (fixed: Ophthalmology), subspecialty (17 options incl. "Other"), email, personal phone, AI tools used (multi-select, grouped, with each product's official logo), the examination and pre-operative devices used in their clinic or hospital (multi-select, device names in English, with "Other"), the companies that make those devices (multi-select, with each company's logo, "Not sure" and "Other"), what doctors look for in AI today, missing features they want, and whether they agree to use the first trial version free of charge and send suggestions (agree / do not agree). Before submitting, a privacy statement explains that the data is confidential, not used for marketing or commercial purposes, and collected only for research; then a consent checkbox.
 - **Admin dashboard** (`/admin`): sign-in, statistics, charts, search, filtering (subspecialty, AI tool, device, manufacturer, free-trial answer, date range), sorting, paging, response details, delete, password change, and export to **CSV, Excel (XLSX) and PDF** (the PDF shows each AI tool and manufacturer with its logo). Exports contain the filtered rows in the current order and use the dashboard's current language.
-- **Three languages:** English (default), Arabic (full right-to-left layout) and French. Share a direct link in another language with `?lang=ar` or `?lang=fr`.
+- **Three languages:** English (default), Arabic (full right-to-left layout) and French. Each has its own address — `/` (English), `/ar` and `/fr` — rendered on the server in that language; old `?lang=` links redirect there.
 - **Three appearance modes:** Dark (default), Light and System. Colour contrast is checked in both themes.
 - **Responsive** on phones, tablets and desktops.
 
@@ -48,6 +48,9 @@ Copy `.env.example` to `.env` and adjust as needed:
 | `SECURE_COOKIES` | `false` | Set to `true` in production behind HTTPS |
 | `TRUST_PROXY` | (off) | Set to `1` behind a reverse proxy so rate limits use the real client IP |
 | `SUBMIT_LIMIT_PER_HOUR` | `20` | Survey submissions allowed per IP per hour |
+| `SITE_URL` | `https://ophthalmology-ai.vercel.app` | Public address used in canonical links, hreflang, the sitemap and link previews |
+| `GOOGLE_SITE_VERIFICATION` | (none) | The `content` value of Google Search Console's HTML-tag ownership check |
+| `BING_SITE_VERIFICATION` | (none) | The `content` value of Bing Webmaster Tools' `msvalidate.01` tag |
 
 ## Security measures
 
@@ -84,6 +87,7 @@ Until Redis is connected the survey shows an error when sending and the API answ
 ```
 server.js              Express server, API routes, security headers
 src/config.js          Settings (.env)
+src/seo.js             Per-language page rendering, title/description, hreflang, link previews, JSON-LD, robots.txt, sitemap.xml
 src/store.js           Atomic JSON storage (local server)
 src/auth.js            Password hashing, sessions, rate limiting
 src/backend.js         Chooses local files or Redis
@@ -103,7 +107,7 @@ public/og-image.jpg    Link-preview image (1200×630) shown by WhatsApp, Messeng
 public/favicon.ico, apple-touch-icon.png, site.webmanifest, img/icon-*.png   Browser and phone icons
 ```
 
-The link-preview title, description and image are set by the `og:` and `twitter:` tags at the top of `views/index.html`; they use the full site address (`https://ophthalmology-ai.vercel.app`), so update them if the site moves to another domain. Messaging apps cache previews, so an already-shared link may keep its old preview for a while.
+Search engines and link previews: `src/seo.js` writes the page title (`seo.title` in `public/js/i18n.js`), description (`hero.subtitle`), canonical link, `hreflang` alternates, `og:`/`twitter:` tags and schema.org JSON-LD for each language, and serves `/robots.txt` and `/sitemap.xml`. Full addresses come from `SITE_URL`, so set it if the site moves to another domain. The admin page is never indexed. Messaging apps cache previews, so an already-shared link may keep its old preview for a while.
 
 To add or rename a subspecialty, AI tool, device or manufacturer: add its key in `public/js/schema.js` and its label in `public/js/i18n.js` (in all three languages; device and manufacturer names are written once, in English, and shown in English in every language). To give an AI tool or a manufacturer a logo, save it in `public/img/ai/` or `public/img/makers/` (manufacturers: PNG with a transparent background, about 96 px high) and add the key and file name to `AI_TOOL_LOGOS` or `MAKER_LOGOS` in `public/js/tool-logos.js`. Choices without a logo show a neutral icon.
 
@@ -115,7 +119,8 @@ To add or rename a subspecialty, AI tool, device or manufacturer: add its key in
 
 - **التشغيل:** ثبّت Node.js ثم نفّذ `npm install` ثم `npm start`، وافتح `http://localhost:3000` للاستطلاع و`http://localhost:3000/admin` للوحة الإدارة.
 - **كلمة مرور الإدارة:** تظهر مرة واحدة في نافذة الأوامر عند أول تشغيل، ويمكن تغييرها بالأمر `npm run set-password` أو من داخل اللوحة.
-- **اللغات:** الإنجليزية (الافتراضية) والعربية والفرنسية. يمكن مشاركة رابط بالعربية مباشرة: `/?lang=ar`.
+- **اللغات:** الإنجليزية (الافتراضية) والعربية والفرنسية، ولكل لغة عنوانها: `/` و`/ar` و`/fr`.
+- **محركات البحث (SEO):** عنوان ووصف وروابط hreflang وبيانات منظمة لكل لغة، مع `robots.txt` و`sitemap.xml`. للتحقق من ملكية الموقع في Google Search Console أضف المتغير `GOOGLE_SITE_VERIFICATION` في Vercel ثم أعد النشر.
 - **المظهر:** داكن (افتراضي) أو فاتح أو حسب النظام.
 - **الأسئلة:** تشمل أدوات الذكاء الاصطناعي المستخدمة، وأجهزة الفحص والتحضير في العيادة أو المستشفى (بأسمائها الإنجليزية)، والشركات المصنّعة لها مع شعار كل شركة. كل هذه الأسئلة تقبل أكثر من اختيار.
 - **قبل الإرسال:** سؤال عن الموافقة على استخدام أول نسخة تجريبية مجاناً وتقديم المقترحات (موافق / غير موافق)، ثم بيان الخصوصية (البيانات سرية، ولا تُستخدم لأغراض تسويقية أو تجارية، وغرضها بحثي وعلمي بحت)، ثم مربع الموافقة.

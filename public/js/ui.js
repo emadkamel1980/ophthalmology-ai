@@ -62,6 +62,23 @@ function syncSegments() {
   });
 }
 
+// The survey's address for each language (see src/seo.js). The admin page keeps its own address.
+const SURVEY_PATHS = { en: '/', ar: '/ar', fr: '/fr' };
+const currentPath = () => window.location.pathname.replace(/(.)\/+$/, '$1');
+const surveyPathLang = () => Object.keys(SURVEY_PATHS).find((l) => SURVEY_PATHS[l] === currentPath());
+
+/** Keeps the address bar on the shown language's own address, so a copied link opens in that language. */
+function syncUrl() {
+  if (!surveyPathLang()) return;
+  const params = new URLSearchParams(window.location.search);
+  params.delete('lang');
+  const query = params.toString();
+  const url = SURVEY_PATHS[lang] + (query ? `?${query}` : '') + window.location.hash;
+  if (url !== window.location.pathname + window.location.search + window.location.hash) {
+    history.replaceState(history.state, '', url);
+  }
+}
+
 export function setLang(next) {
   lang = normalizeLang(next);
   store.set(LANG_KEY, lang);
@@ -69,6 +86,7 @@ export function setLang(next) {
   root.dir = LANGS[lang].dir;
   applyI18n();
   syncSegments();
+  syncUrl();
   listeners.forEach((fn) => fn(lang));
 }
 
@@ -95,6 +113,9 @@ export function setThemePref(pref) {
 export function initPrefs() {
   const fromUrl = new URLSearchParams(window.location.search).get('lang');
   if (fromUrl && LANGS[fromUrl]) store.set(LANG_KEY, fromUrl);
+  const fromPath = surveyPathLang();
+  if (fromPath && fromPath !== 'en') store.set(LANG_KEY, fromPath);
+  syncUrl();
 
   document.querySelectorAll('button[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
   document

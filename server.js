@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 
 import { config, ROOT, MIN_PASSWORD_LENGTH } from './src/config.js';
+import { PAGE_LANGS, langPath, renderSurveyPage, robotsTxt, sitemapXml } from './src/seo.js';
 import { createBackend } from './src/backend.js';
 import { passwordProblem } from './src/auth.js';
 import { buildExport } from './src/export/index.js';
@@ -151,9 +153,30 @@ const noStore = (req, res, next) => {
 // Pages & static assets
 // ---------------------------------------------------------------------------
 // The pages live in views/ (not public/) so that Vercel bundles them with the server function.
-app.get('/', (req, res) => {
-  res.set('Cache-Control', 'no-cache');
-  res.sendFile(path.join(VIEWS_DIR, 'index.html'));
+// The survey has one address per language — / (English), /ar, /fr — each rendered with that language's text.
+const SURVEY_TEMPLATE = path.join(VIEWS_DIR, 'index.html');
+const surveyCache = new Map();
+function surveyPage(lang) {
+  // Rendered once per language on Vercel; re-read locally so template edits show up at once.
+  if (surveyCache.has(lang)) return surveyCache.get(lang);
+  const html = renderSurveyPage(fs.readFileSync(SURVEY_TEMPLATE, 'utf8'), lang);
+  if (config.onVercel) surveyCache.set(lang, html);
+  return html;
+}
+
+app.get(PAGE_LANGS.map(langPath), (req, res) => {
+  const pathLang = req.path.replace(/\/+$/, '').slice(1) || 'en';
+  const query = new URL(req.originalUrl, 'http://localhost').searchParams;
+  const queryLang = PAGE_LANGS.includes(query.get('lang')) ? query.get('lang') : null;
+  const lang = queryLang || pathLang;
+  // Old links such as /?lang=ar, and /ar/, move permanently to the language's own address.
+  if (queryLang || req.path !== langPath(lang)) {
+    query.delete('lang');
+    const rest = query.toString();
+    return res.redirect(301, langPath(lang) + (rest ? `?${rest}` : ''));
+  }
+  res.set({ 'Cache-Control': 'no-cache', 'Content-Language': lang });
+  res.type('html').send(surveyPage(lang));
 });
 
 app.get([config.adminPath, `${config.adminPath}/`], (req, res) => {
@@ -162,7 +185,13 @@ app.get([config.adminPath, `${config.adminPath}/`], (req, res) => {
 });
 
 app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send('User-agent: *\nDisallow: /api/\n');
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.type('text/plain').send(robotsTxt());
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.type('application/xml').send(sitemapXml());
 });
 
 // Ignored on Vercel, whose CDN serves public/ directly.
