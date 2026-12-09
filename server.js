@@ -6,6 +6,7 @@ import express from 'express';
 import { config, ROOT, MIN_PASSWORD_LENGTH } from './src/config.js';
 import { PAGE_LANGS, langPath, renderSurveyPage, robotsTxt, sitemapXml } from './src/seo.js';
 import { createBackend } from './src/backend.js';
+import { lastUpdated } from './src/last-updated.js';
 import { passwordProblem } from './src/auth.js';
 import { buildExport } from './src/export/index.js';
 import { makeBackup, sanitizeRecord, MAX_IMPORT_BATCH } from './src/backup.js';
@@ -15,6 +16,8 @@ import { normalizeLang } from './public/js/i18n.js';
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const VIEWS_DIR = path.join(ROOT, 'views');
 const COOKIE = 'oai_admin';
+// Shown in the page footer and the sitemap (see src/last-updated.js).
+const LAST_UPDATED = lastUpdated();
 
 // Local files + memory on a normal server, Redis on Vercel (see src/backend.js).
 const backend = createBackend();
@@ -160,7 +163,7 @@ const surveyCache = new Map();
 function surveyPage(lang) {
   // Rendered once per language on Vercel; re-read locally so template edits show up at once.
   if (surveyCache.has(lang)) return surveyCache.get(lang);
-  const html = renderSurveyPage(fs.readFileSync(SURVEY_TEMPLATE, 'utf8'), lang);
+  const html = renderSurveyPage(fs.readFileSync(SURVEY_TEMPLATE, 'utf8'), lang, { updatedAt: LAST_UPDATED });
   if (config.onVercel) surveyCache.set(lang, html);
   return html;
 }
@@ -192,7 +195,7 @@ app.get('/robots.txt', (req, res) => {
 
 app.get('/sitemap.xml', (req, res) => {
   res.set('Cache-Control', 'public, max-age=3600');
-  res.type('application/xml').send(sitemapXml());
+  res.type('application/xml').send(sitemapXml(LAST_UPDATED));
 });
 
 // Ignored on Vercel, whose CDN serves public/ directly.

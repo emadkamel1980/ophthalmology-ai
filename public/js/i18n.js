@@ -28,6 +28,10 @@ const en = {
   'footer.call': 'Call',
   'footer.sms': 'Send a text message',
   'footer.whatsapp': 'Chat on WhatsApp',
+  'footer.social': 'Social media:',
+  'footer.locationLabel': 'Location:',
+  'footer.location': 'Egypt, Cairo, Heliopolis',
+  'footer.updated': 'Last updated by the developer:',
 
   'hero.badge': 'Ophthalmology × Artificial Intelligence',
   'hero.title': 'Help shape an AI model built for ophthalmologists',
@@ -362,6 +366,10 @@ const ar = {
   'footer.call': 'اتصال هاتفي',
   'footer.sms': 'إرسال رسالة نصية',
   'footer.whatsapp': 'مراسلة عبر واتساب',
+  'footer.social': 'وسائل التواصل الاجتماعي:',
+  'footer.locationLabel': 'الموقع الجغرافي:',
+  'footer.location': 'مصر، القاهرة، مصر الجديدة',
+  'footer.updated': 'آخر تحديث من المطور:',
 
   'hero.badge': 'طب وجراحة العيون × الذكاء الاصطناعي',
   'hero.title': 'ساهم في بناء نموذج ذكاء اصطناعي مصمم لأطباء العيون',
@@ -665,6 +673,10 @@ const fr = {
   'footer.call': 'Appeler',
   'footer.sms': 'Envoyer un SMS',
   'footer.whatsapp': 'Écrire sur WhatsApp',
+  'footer.social': 'Réseaux sociaux :',
+  'footer.locationLabel': 'Localisation :',
+  'footer.location': 'Égypte, Le Caire, Héliopolis',
+  'footer.updated': 'Dernière mise à jour par le développeur :',
 
   'hero.badge': 'Ophtalmologie × Intelligence artificielle',
   'hero.title': 'Participez à la création d’une IA conçue pour les ophtalmologistes',
@@ -1004,6 +1016,18 @@ export function fmtPct(lang, fraction) {
     );
   } catch {
     return `${Math.round(fraction * 100)}%`;
+  }
+}
+
+/** Weekday and full date, e.g. "Wednesday 9 December 2026", on the developer's calendar (Cairo). */
+export function fmtDayDate(lang, iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' };
+  try {
+    return new Intl.DateTimeFormat(LANGS[normalizeLang(lang)].locale, opts).format(d);
+  } catch {
+    return d.toISOString().slice(0, 10);
   }
 }
 

@@ -1317,10 +1317,11 @@ input.ltr-field {
   font-weight: 600;
 }
 .dev-contact {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: end;
   align-items: center;
-  gap: 10px 24px;
+  gap: 12px 24px;
 }
 .dev-row {
   display: flex;
@@ -1392,7 +1393,96 @@ input.ltr-field {
   outline: none;
   box-shadow: var(--ring);
 }
+/* Social media links: each network's official logo in its brand colours */
+.dev-social {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+.social-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.social {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  transition:
+    transform 0.15s var(--ease),
+    border-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease);
+}
+.social svg {
+  width: 20px;
+  height: 20px;
+}
+.social:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -10px var(--brand, var(--text));
+  border-color: var(--brand, var(--border-strong));
+}
+.social.is-facebook {
+  --brand: #0866ff;
+}
+.social.is-instagram {
+  --brand: #ff0069;
+}
+.social.is-linkedin {
+  --brand: #0a66c2;
+}
+.social.is-threads,
+.social.is-x {
+  --brand: var(--text);
+}
+.social:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* Location and last update */
+.dev-meta {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+.dev-meta-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.dev-meta-item svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--primary);
+}
+.dev-place,
+.dev-updated {
+  color: var(--text-2);
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .dev-contact {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: start;
+  }
+  .dev-social {
+    justify-self: start;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .social,
+  .social:hover,
   .dev-action,
   .dev-action:hover {
     transition: none;

@@ -1,7 +1,7 @@
 // Search-engine and link-preview markup for the survey page.
 // Each language has its own address (/ for English, /ar, /fr) and is rendered on the server, so search engines
 // and link-preview bots (which run no JavaScript) see the page's real text, title and description in that language.
-import { LANGS, t } from '../public/js/i18n.js';
+import { LANGS, t, fmtDayDate } from '../public/js/i18n.js';
 
 /** Public address of the site; set SITE_URL if it moves to another domain. */
 export const SITE_URL = (process.env.SITE_URL || 'https://ophthalmology-ai.vercel.app').replace(/\/+$/, '');
@@ -10,12 +10,22 @@ export const langPath = (lang) => (lang === 'en' ? '/' : `/${lang}`);
 const pageUrl = (lang) => SITE_URL + langPath(lang);
 
 const OG_LOCALE = { en: 'en_US', ar: 'ar_AR', fr: 'fr_FR' };
+
+// The developer's public profiles (also linked in the page footer) and the site's location.
+const DEVELOPER_PROFILES = [
+  'https://www.facebook.com/eng.emadkamel/',
+  'https://www.instagram.com/eng.emadkamel/',
+  'https://www.threads.com/@eng.emadkamel',
+  'https://x.com/3omdasystems',
+  'https://www.linkedin.com/in/emadkamel1980/',
+];
+const ADDRESS = { '@type': 'PostalAddress', addressLocality: 'Heliopolis', addressRegion: 'Cairo', addressCountry: 'EG' };
 const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-function structuredData(lang) {
+function structuredData(lang, updatedAt) {
   const url = pageUrl(lang);
   const data = {
     '@context': 'https://schema.org',
@@ -49,7 +59,15 @@ function structuredData(lang) {
             sameAs: 'https://en.wikipedia.org/wiki/Artificial_intelligence_in_healthcare',
           },
         ],
-        creator: { '@type': 'Person', name: t(lang, 'footer.devName') },
+        creator: { '@id': `${SITE_URL}/#developer` },
+        ...(updatedAt ? { dateModified: updatedAt } : {}),
+      },
+      {
+        '@type': 'Person',
+        '@id': `${SITE_URL}/#developer`,
+        name: t(lang, 'footer.devName'),
+        sameAs: DEVELOPER_PROFILES,
+        address: ADDRESS,
       },
       {
         '@type': 'ResearchProject',
@@ -57,6 +75,7 @@ function structuredData(lang) {
         name: t(lang, 'app.name'),
         description: t(lang, 'hero.subtitle'),
         url: `${SITE_URL}/`,
+        address: ADDRESS,
       },
     ],
   };
@@ -65,7 +84,7 @@ function structuredData(lang) {
 }
 
 /** The <head> tags that describe the page to search engines and link previews. */
-export function headTags(lang) {
+export function headTags(lang, updatedAt = null) {
   const url = pageUrl(lang);
   const title = t(lang, 'seo.title');
   const ogTitle = t(lang, 'hero.title');
@@ -96,6 +115,8 @@ export function headTags(lang) {
     `<meta name="twitter:description" content="${esc(desc)}" />`,
     `<meta name="twitter:image" content="${OG_IMAGE}" />`,
     `<meta name="twitter:image:alt" content="${esc(imageAlt)}" />`,
+    `<meta name="geo.region" content="EG-C" />`,
+    `<meta name="geo.placename" content="Heliopolis, Cairo, Egypt" />`,
   ];
   // Ownership checks for Google Search Console and Bing Webmaster Tools, set from the hosting dashboard.
   if (process.env.GOOGLE_SITE_VERIFICATION) {
@@ -108,7 +129,7 @@ export function headTags(lang) {
   if (lang === 'ar') {
     tags.push('<link rel="preload" href="/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />');
   }
-  tags.push(`<script type="application/ld+json">${structuredData(lang)}</script>`);
+  tags.push(`<script type="application/ld+json">${structuredData(lang, updatedAt)}</script>`);
   return tags.join('\n    ');
 }
 
@@ -138,10 +159,20 @@ function translateMarkup(html, lang) {
     });
 }
 
+/** The footer's "Last updated" date, or the line hidden when the date is unknown. */
+function fillLastUpdated(html, lang, updatedAt) {
+  if (!updatedAt) return html.replace('id="last-updated-row"', 'id="last-updated-row" hidden');
+  return html.replace(
+    '<time class="dev-updated" datetime="" data-last-updated></time>',
+    `<time class="dev-updated" datetime="${updatedAt}" data-last-updated>${esc(fmtDayDate(lang, updatedAt))}</time>`,
+  );
+}
+
 /** The full survey page for one language, from the views/index.html template. */
-export function renderSurveyPage(template, lang) {
-  let html = template.replace('<!-- seo -->', headTags(lang));
+export function renderSurveyPage(template, lang, { updatedAt = null } = {}) {
+  let html = template.replace('<!-- seo -->', headTags(lang, updatedAt));
   html = html.replace(/<html lang="[^"]*" dir="[^"]*"/, `<html lang="${lang}" dir="${LANGS[lang].dir}"`);
+  html = fillLastUpdated(html, lang, updatedAt);
   return lang === 'en' ? html : translateMarkup(html, lang);
 }
 
@@ -149,13 +180,14 @@ export function robotsTxt() {
   return ['User-agent: *', 'Allow: /', 'Disallow: /api/', '', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join('\n');
 }
 
-export function sitemapXml() {
+export function sitemapXml(updatedAt = null) {
   const alternates = [
     ...PAGE_LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${pageUrl(l)}"/>`),
     `    <xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl('en')}"/>`,
   ].join('\n');
+  const lastmod = updatedAt ? `\n    <lastmod>${updatedAt.slice(0, 10)}</lastmod>` : '';
   const urls = PAGE_LANGS.map(
-    (l) => `  <url>\n    <loc>${pageUrl(l)}</loc>\n${alternates}\n    <changefreq>monthly</changefreq>\n    <priority>${l === 'en' ? '1.0' : '0.9'}</priority>\n  </url>`,
+    (l) => `  <url>\n    <loc>${pageUrl(l)}</loc>${lastmod}\n${alternates}\n    <changefreq>monthly</changefreq>\n    <priority>${l === 'en' ? '1.0' : '0.9'}</priority>\n  </url>`,
   ).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">

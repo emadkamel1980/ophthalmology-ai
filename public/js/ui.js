@@ -1,5 +1,5 @@
 // Shared UI helpers: language, theme, translations of static markup.
-import { LANGS, t as translate, normalizeLang } from './i18n.js';
+import { LANGS, t as translate, normalizeLang, fmtDayDate } from './i18n.js';
 import { ICONS } from './icons.js';
 
 const LANG_KEY = 'oai.lang';
@@ -49,6 +49,9 @@ export function applyI18n(scope = document) {
     const v = t(el.dataset.i18nTitle);
     el.setAttribute('title', v);
     if (!el.hasAttribute('data-i18n-aria')) el.setAttribute('aria-label', v);
+  });
+  scope.querySelectorAll('time[data-last-updated]').forEach((el) => {
+    if (el.dateTime) el.textContent = fmtDayDate(lang, el.dateTime);
   });
   if (scope === document && root.dataset.docTitle) document.title = t(root.dataset.docTitle);
 }

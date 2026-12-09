@@ -4,3 +4,5 @@ data/
 .env*.local
 *.tmp
 .vercel
+# Written during each deploy by scripts/build-info.js
+src/build-info.json
