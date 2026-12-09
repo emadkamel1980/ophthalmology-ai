@@ -90,4 +90,77 @@ export class ResponseStore {
       return true;
     });
   }
+
+  /**
+   * Adds records from a backup file in one write.
+   * merge (overwrite = false): records whose id or email is already here are skipped.
+   * replace (overwrite = true): the file wins — a record with the same id is updated and
+   * another record holding the same email is removed (one response per email).
+   */
+  importRecords(records, { overwrite = false } = {}) {
+    return this.db.update((rows) => {
+      const out = { added: 0, updated: 0, unchanged: 0, skipped: 0, removed: 0 };
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      const byEmail = new Map(rows.map((r) => [r.email, r.id]));
+      for (const rec of records) {
+        const current = byId.get(rec.id);
+        const holder = byEmail.get(rec.email);
+        if (!overwrite) {
+          if (current || holder) {
+            out.skipped++;
+            continue;
+          }
+          out.added++;
+        } else {
+          if (current && JSON.stringify(current) === JSON.stringify(rec)) {
+            out.unchanged++;
+            continue;
+          }
+          if (holder && holder !== rec.id) {
+            byId.delete(holder);
+            out.removed++;
+          }
+          if (current) {
+            if (current.email !== rec.email && byEmail.get(current.email) === rec.id) byEmail.delete(current.email);
+            out.updated++;
+          } else {
+            out.added++;
+          }
+        }
+        byId.set(rec.id, rec);
+        byEmail.set(rec.email, rec.id);
+      }
+      rows.length = 0;
+      for (const r of byId.values()) rows.push(r);
+      return out;
+    });
+  }
+
+  /** Deletes every record whose id is not in `keep` (a Set); returns how many went. */
+  prune(keep) {
+    return this.db.update((rows) => {
+      const kept = rows.filter((r) => keep.has(r.id));
+      const removed = rows.length - kept.length;
+      rows.length = 0;
+      for (const r of kept) rows.push(r);
+      return removed;
+    });
+  }
+
+  /** Size of the data files and the free space left on their disk. */
+  async usage() {
+    const dir = path.dirname(this.db.file);
+    let usedBytes = 0;
+    for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
+      if (entry.isFile() && !entry.name.endsWith('.tmp')) usedBytes += (await fsp.stat(path.join(dir, entry.name))).size;
+    }
+    let freeBytes = null;
+    try {
+      const disk = await fsp.statfs(dir);
+      freeBytes = disk.bavail * disk.bsize;
+    } catch {
+      // statfs is not available on every platform; the total is then unknown.
+    }
+    return { usedBytes, freeBytes };
+  }
 }

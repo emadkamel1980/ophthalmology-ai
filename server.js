@@ -8,6 +8,7 @@ import { PAGE_LANGS, langPath, renderSurveyPage, robotsTxt, sitemapXml } from '.
 import { createBackend } from './src/backend.js';
 import { passwordProblem } from './src/auth.js';
 import { buildExport } from './src/export/index.js';
+import { makeBackup, sanitizeRecord, MAX_IMPORT_BATCH } from './src/backup.js';
 import { validateSubmission } from './public/js/schema.js';
 import { normalizeLang } from './public/js/i18n.js';
 
@@ -212,7 +213,12 @@ app.use(
 const api = express.Router();
 api.use(noStore);
 api.use((req, res, next) => (backend ? next() : res.status(503).json({ error: 'storage_not_configured' })));
-api.use(express.json({ limit: '64kb' }));
+// Backup imports carry many records at once; everything else stays small. The large
+// parser runs inside those routes, after the admin session is checked.
+const BULK_PATHS = new Set(['/admin/backup/import', '/admin/backup/prune']);
+const smallJson = express.json({ limit: '64kb' });
+const bulkJson = express.json({ limit: '3mb' });
+api.use((req, res, next) => (BULK_PATHS.has(req.path) ? next() : smallJson(req, res, next)));
 
 api.post(
   '/responses',
@@ -355,6 +361,120 @@ api.post(
       'Content-Length': buffer.length,
     });
     res.send(buffer);
+  }),
+);
+
+// ---------------------------------------------------------------------------
+// Storage usage
+// ---------------------------------------------------------------------------
+// Data size of the Upstash free plan, as Vercel lists it for this database (Storage > Settings).
+const UPSTASH_FREE_BYTES = 250 * 1024 * 1024;
+
+api.get(
+  '/admin/storage',
+  requireAdmin,
+  handle(async (req, res) => {
+    const rows = await store.all();
+    const dataBytes = Buffer.byteLength(JSON.stringify(rows));
+    const usage = await store.usage();
+    const limit = config.storageLimitBytes;
+    let totalBytes;
+    let usedBytes;
+    let limitSource;
+    let usedSource = 'measured';
+    if (backend.kind === 'files') {
+      usedBytes = usage.usedBytes;
+      if (limit) {
+        totalBytes = limit;
+        limitSource = 'configured';
+      } else if (usage.freeBytes !== null) {
+        totalBytes = usedBytes + usage.freeBytes;
+        limitSource = 'disk';
+      } else {
+        totalBytes = null;
+        limitSource = 'unknown';
+      }
+    } else {
+      usedBytes = usage.usedBytes;
+      if (usedBytes === null) {
+        // No INFO report: the responses plus the email index, roughly.
+        usedBytes = dataBytes + rows.reduce((sum, r) => sum + String(r.email).length + String(r.id).length, 0);
+        usedSource = 'estimated';
+      }
+      totalBytes = limit || UPSTASH_FREE_BYTES;
+      limitSource = limit ? 'configured' : 'plan';
+    }
+    let availableBytes = totalBytes === null ? null : Math.max(0, totalBytes - usedBytes);
+    // A configured limit can be larger than what the disk still has room for.
+    if (availableBytes !== null && backend.kind === 'files' && usage.freeBytes !== null) {
+      availableBytes = Math.min(availableBytes, usage.freeBytes);
+    }
+    res.json({
+      backend: backend.kind,
+      totalBytes,
+      usedBytes,
+      availableBytes,
+      limitSource,
+      usedSource,
+      responses: rows.length,
+      dataBytes,
+      measuredAt: new Date().toISOString(),
+    });
+  }),
+);
+
+// ---------------------------------------------------------------------------
+// Backup: export every response as JSON, import it here or on another server
+// ---------------------------------------------------------------------------
+api.get(
+  '/admin/backup',
+  requireAdmin,
+  handle(async (req, res) => {
+    const rows = [...(await store.all())].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const body = JSON.stringify(makeBackup(rows, req.get('host')), null, 2);
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.set({
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="ophthalmology-ai-backup-${stamp}.json"`,
+    });
+    res.send(body);
+  }),
+);
+
+api.post(
+  '/admin/backup/import',
+  sameOrigin,
+  requireAdmin,
+  bulkJson,
+  handle(async (req, res) => {
+    const { mode, records } = req.body || {};
+    if (mode !== 'merge' && mode !== 'replace') return res.status(400).json({ error: 'bad_mode' });
+    if (!Array.isArray(records) || records.length > MAX_IMPORT_BATCH) return res.status(400).json({ error: 'bad_records' });
+
+    const valid = [];
+    const invalid = [];
+    records.forEach((raw, index) => {
+      const checked = sanitizeRecord(raw);
+      if (checked.ok) valid.push(checked.record);
+      else invalid.push({ index, fields: Object.keys(checked.errors).slice(0, 6) });
+    });
+    const result = await store.importRecords(valid, { overwrite: mode === 'replace' });
+    res.json({ ...result, invalid: invalid.length, invalidSamples: invalid.slice(0, 5), ids: valid.map((r) => r.id) });
+  }),
+);
+
+// After a "replace" import: removes the responses that were not in the file.
+api.post(
+  '/admin/backup/prune',
+  sameOrigin,
+  requireAdmin,
+  bulkJson,
+  handle(async (req, res) => {
+    const keep = req.body?.keep;
+    if (!Array.isArray(keep) || !keep.length || keep.length > 200000 || !keep.every((id) => typeof id === 'string')) {
+      return res.status(400).json({ error: 'bad_keep' });
+    }
+    res.json({ removed: await store.prune(new Set(keep)) });
   }),
 );
 

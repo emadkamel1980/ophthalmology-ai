@@ -287,6 +287,59 @@ const en = {
   'report.generated': 'Generated',
   'report.count': 'Responses',
   'report.page': 'Page {p} of {n}',
+
+  'storage.title': 'Database storage',
+  'storage.total': 'Total allocated',
+  'storage.used': 'Used',
+  'storage.free': 'Available',
+  'storage.pct': '{p} used',
+  'storage.redis': 'Upstash Redis cloud database',
+  'storage.files': 'JSON files on this server',
+  'storage.src.configured': 'The total is set by STORAGE_LIMIT_MB.',
+  'storage.src.plan': 'The total is the Upstash free plan limit ({size}). After upgrading the plan, set STORAGE_LIMIT_MB to the new size.',
+  'storage.src.disk': 'The total is the data files plus the free space left on this server’s disk.',
+  'storage.src.unknown': 'This server does not report its free disk space.',
+  'storage.estimated': 'The used space is estimated from the stored responses.',
+  'storage.responses': '{n} responses · about {size} each',
+  'storage.room': 'Room for about {n} more responses',
+  'storage.error': 'Could not read the storage usage.',
+
+  'backup.title': 'Backup & transfer',
+  'backup.subtitle': 'Move every response to another server, or restore it here.',
+  'backup.export': 'Export data',
+  'backup.import': 'Import data',
+  'backup.note1': 'Export saves every response in one JSON file. Import it from this page on any copy of the site — on Vercel or on a normal server.',
+  'backup.note2': 'The admin password is not in the file: each server keeps its own.',
+  'backup.note3': 'The file holds personal data (names, emails, phone numbers): store and share it with care.',
+  'backup.exported': 'Backup downloaded ({n} responses).',
+  'backup.exportError': 'The backup could not be created. Please try again.',
+  'backup.badFile': 'This file is not a backup of this survey.',
+  'backup.tooBig': 'The file is too large (the maximum is {size}).',
+  'backup.empty': 'The file contains no responses.',
+
+  'import.title': 'Import data',
+  'import.file': 'File',
+  'import.count': 'Responses in the file',
+  'import.exportedAt': 'Exported on',
+  'import.source': 'From',
+  'import.mode': 'How should the responses be added?',
+  'import.merge': 'Add new responses only',
+  'import.mergeHint': 'Current data stays as it is; responses already here are skipped.',
+  'import.replace': 'Replace all current data',
+  'import.replaceHint': 'This site will match the file exactly: responses that are not in the file are deleted.',
+  'import.confirmReplace': 'Replace all current responses with the {n} responses in this file? Responses that are not in the file will be deleted permanently. Export a backup first if you may need them.',
+  'import.start': 'Import',
+  'import.busy': 'Importing… {done} of {total}',
+  'import.pruning': 'Removing responses that are not in the file…',
+  'import.done': 'Import finished.',
+  'import.added': 'Added: {n}',
+  'import.updated': 'Updated: {n}',
+  'import.unchanged': 'Unchanged: {n}',
+  'import.skipped': 'Skipped (already here): {n}',
+  'import.invalid': 'Not imported (invalid data): {n}',
+  'import.removed': 'Deleted: {n}',
+  'import.notPruned': 'Nothing else was deleted, because some responses in the file are invalid.',
+  'import.error': 'The import stopped because of an error. Responses imported before it are kept, and running the import again is safe.',
 };
 
 const ar = {
@@ -536,6 +589,59 @@ const ar = {
   'report.generated': 'تاريخ الإنشاء',
   'report.count': 'عدد الإجابات',
   'report.page': 'صفحة {p} من {n}',
+
+  'storage.title': 'مساحة قاعدة البيانات',
+  'storage.total': 'المساحة الإجمالية المخصّصة',
+  'storage.used': 'المساحة المستهلكة',
+  'storage.free': 'المساحة المتاحة',
+  'storage.pct': 'مُستهلَك {p}',
+  'storage.redis': 'قاعدة بيانات Upstash Redis السحابية',
+  'storage.files': 'ملفات JSON على هذا الخادم',
+  'storage.src.configured': 'الإجمالي محدّد بالمتغير STORAGE_LIMIT_MB.',
+  'storage.src.plan': 'الإجمالي هو حد خطة Upstash المجانية ({size}). بعد ترقية الخطة اضبط المتغير STORAGE_LIMIT_MB على السعة الجديدة.',
+  'storage.src.disk': 'الإجمالي = ملفات البيانات + المساحة الحرة المتبقية على قرص هذا الخادم.',
+  'storage.src.unknown': 'هذا الخادم لا يُبلغ عن المساحة الحرة على القرص.',
+  'storage.estimated': 'المساحة المستهلكة تقديرية، محسوبة من الإجابات المخزّنة.',
+  'storage.responses': '{n} إجابة · نحو {size} لكل إجابة',
+  'storage.room': 'تتسع لنحو {n} إجابة إضافية',
+  'storage.error': 'تعذّرت قراءة استهلاك المساحة.',
+
+  'backup.title': 'النسخ الاحتياطي ونقل البيانات',
+  'backup.subtitle': 'انقل جميع الإجابات إلى خادم آخر أو استعِدها هنا.',
+  'backup.export': 'تصدير البيانات',
+  'backup.import': 'استيراد البيانات',
+  'backup.note1': 'التصدير يحفظ جميع الإجابات في ملف JSON واحد يمكن استيراده من هذه الصفحة في أي نسخة من الموقع — على Vercel أو على خادم عادي.',
+  'backup.note2': 'كلمة مرور المشرف ليست ضمن الملف؛ لكل خادم كلمة مروره الخاصة.',
+  'backup.note3': 'الملف يحتوي على بيانات شخصية (الأسماء والبريد الإلكتروني وأرقام الهواتف)؛ احفظه وشاركه بحذر.',
+  'backup.exported': 'تم تنزيل النسخة الاحتياطية ({n} إجابة).',
+  'backup.exportError': 'تعذّر إنشاء النسخة الاحتياطية. يرجى المحاولة مرة أخرى.',
+  'backup.badFile': 'هذا الملف ليس نسخة احتياطية من هذا الاستبيان.',
+  'backup.tooBig': 'الملف كبير جدًا (الحد الأقصى {size}).',
+  'backup.empty': 'الملف لا يحتوي على أي إجابات.',
+
+  'import.title': 'استيراد البيانات',
+  'import.file': 'الملف',
+  'import.count': 'عدد الإجابات في الملف',
+  'import.exportedAt': 'تاريخ التصدير',
+  'import.source': 'المصدر',
+  'import.mode': 'كيف تُضاف الإجابات؟',
+  'import.merge': 'إضافة الإجابات الجديدة فقط',
+  'import.mergeHint': 'تبقى البيانات الحالية كما هي، وتُتخطّى الإجابات الموجودة مسبقًا.',
+  'import.replace': 'استبدال كل البيانات الحالية',
+  'import.replaceHint': 'سيطابق الموقعُ الملفَ تمامًا: تُحذف الإجابات غير الموجودة في الملف.',
+  'import.confirmReplace': 'استبدال كل الإجابات الحالية بإجابات هذا الملف وعددها {n}؟ ستُحذف نهائيًا الإجابات غير الموجودة في الملف. صدّر نسخة احتياطية أولًا إن كنت قد تحتاج إليها.',
+  'import.start': 'استيراد',
+  'import.busy': 'جارٍ الاستيراد… {done} من {total}',
+  'import.pruning': 'جارٍ حذف الإجابات غير الموجودة في الملف…',
+  'import.done': 'اكتمل الاستيراد.',
+  'import.added': 'أُضيفت: {n}',
+  'import.updated': 'حُدِّثت: {n}',
+  'import.unchanged': 'دون تغيير: {n}',
+  'import.skipped': 'تم تخطيها (موجودة مسبقًا): {n}',
+  'import.invalid': 'لم تُستورد (بيانات غير صالحة): {n}',
+  'import.removed': 'حُذفت: {n}',
+  'import.notPruned': 'لم يُحذف أي شيء آخر لأن بعض الإجابات في الملف غير صالحة.',
+  'import.error': 'توقف الاستيراد بسبب خطأ. الإجابات المستوردة قبل الخطأ محفوظة، ويمكن إعادة الاستيراد بأمان.',
 };
 
 const fr = {
@@ -788,6 +894,59 @@ const fr = {
   'report.generated': 'Généré le',
   'report.count': 'Réponses',
   'report.page': 'Page {p} sur {n}',
+
+  'storage.title': 'Stockage de la base de données',
+  'storage.total': 'Espace total alloué',
+  'storage.used': 'Espace utilisé',
+  'storage.free': 'Espace disponible',
+  'storage.pct': '{p} utilisé',
+  'storage.redis': 'Base de données cloud Upstash Redis',
+  'storage.files': 'Fichiers JSON sur ce serveur',
+  'storage.src.configured': 'Le total est défini par STORAGE_LIMIT_MB.',
+  'storage.src.plan': 'Le total est la limite du plan gratuit Upstash ({size}). Après un changement de plan, réglez STORAGE_LIMIT_MB sur la nouvelle taille.',
+  'storage.src.disk': 'Le total correspond aux fichiers de données plus l’espace libre restant sur le disque de ce serveur.',
+  'storage.src.unknown': 'Ce serveur n’indique pas l’espace disque libre.',
+  'storage.estimated': 'L’espace utilisé est estimé à partir des réponses enregistrées.',
+  'storage.responses': '{n} réponses · environ {size} chacune',
+  'storage.room': 'Place pour environ {n} réponses de plus',
+  'storage.error': 'Impossible de lire l’utilisation du stockage.',
+
+  'backup.title': 'Sauvegarde et transfert',
+  'backup.subtitle': 'Déplacez toutes les réponses vers un autre serveur ou restaurez-les ici.',
+  'backup.export': 'Exporter les données',
+  'backup.import': 'Importer des données',
+  'backup.note1': 'L’export enregistre toutes les réponses dans un seul fichier JSON, à importer depuis cette page sur n’importe quelle copie du site — sur Vercel ou sur un serveur classique.',
+  'backup.note2': 'Le mot de passe administrateur n’est pas dans le fichier : chaque serveur garde le sien.',
+  'backup.note3': 'Le fichier contient des données personnelles (noms, e-mails, téléphones) : conservez-le et partagez-le avec soin.',
+  'backup.exported': 'Sauvegarde téléchargée ({n} réponses).',
+  'backup.exportError': 'La sauvegarde n’a pas pu être créée. Veuillez réessayer.',
+  'backup.badFile': 'Ce fichier n’est pas une sauvegarde de cette enquête.',
+  'backup.tooBig': 'Le fichier est trop volumineux (maximum {size}).',
+  'backup.empty': 'Le fichier ne contient aucune réponse.',
+
+  'import.title': 'Importer des données',
+  'import.file': 'Fichier',
+  'import.count': 'Réponses dans le fichier',
+  'import.exportedAt': 'Exporté le',
+  'import.source': 'Provenance',
+  'import.mode': 'Comment ajouter les réponses ?',
+  'import.merge': 'Ajouter seulement les nouvelles réponses',
+  'import.mergeHint': 'Les données actuelles restent inchangées ; les réponses déjà présentes sont ignorées.',
+  'import.replace': 'Remplacer toutes les données actuelles',
+  'import.replaceHint': 'Le site correspondra exactement au fichier : les réponses absentes du fichier sont supprimées.',
+  'import.confirmReplace': 'Remplacer toutes les réponses actuelles par les {n} réponses de ce fichier ? Les réponses absentes du fichier seront supprimées définitivement. Exportez d’abord une sauvegarde si vous pourriez en avoir besoin.',
+  'import.start': 'Importer',
+  'import.busy': 'Import en cours… {done} sur {total}',
+  'import.pruning': 'Suppression des réponses absentes du fichier…',
+  'import.done': 'Import terminé.',
+  'import.added': 'Ajoutées : {n}',
+  'import.updated': 'Mises à jour : {n}',
+  'import.unchanged': 'Inchangées : {n}',
+  'import.skipped': 'Ignorées (déjà présentes) : {n}',
+  'import.invalid': 'Non importées (données invalides) : {n}',
+  'import.removed': 'Supprimées : {n}',
+  'import.notPruned': 'Rien d’autre n’a été supprimé, car certaines réponses du fichier sont invalides.',
+  'import.error': 'L’import s’est arrêté à cause d’une erreur. Les réponses importées avant sont conservées et relancer l’import est sans risque.',
 };
 
 export const STRINGS = { en, ar, fr };
@@ -811,6 +970,29 @@ export function fmtNum(lang, n) {
     return new Intl.NumberFormat(LANGS[normalizeLang(lang)].locale).format(n);
   } catch {
     return String(n);
+  }
+}
+
+/** Formats a size in bytes (binary steps: 1 KB = 1024 bytes) in the language's style. */
+export function fmtBytes(lang, bytes) {
+  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
+  let v = Math.max(0, Number(bytes) || 0);
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  const code = normalizeLang(lang);
+  const digits = i === 0 ? 0 : v < 10 ? 2 : v < 100 ? 1 : 0;
+  try {
+    return new Intl.NumberFormat(LANGS[code].locale, {
+      style: 'unit',
+      unit: units[i],
+      unitDisplay: code === 'ar' ? 'long' : code === 'en' && i === 0 ? 'narrow' : 'short',
+      maximumFractionDigits: digits,
+    }).format(v);
+  } catch {
+    return `${v.toFixed(digits)} ${['B', 'KB', 'MB', 'GB', 'TB'][i]}`;
   }
 }
 

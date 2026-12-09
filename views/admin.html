@@ -230,6 +230,52 @@
             </div>
           </div>
         </div>
+
+        <div class="manage">
+          <section class="card manage-card" aria-labelledby="storage-title">
+            <div class="manage-head">
+              <span class="manage-icon">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" /><path d="M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5" /><path d="M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12" /></svg>
+              </span>
+              <div class="manage-titles">
+                <h2 id="storage-title" data-i18n="storage.title">Database storage</h2>
+                <p class="muted small" id="storage-provider"></p>
+              </div>
+              <button class="btn btn-ghost btn-sm icon-btn" type="button" id="btn-storage-refresh" data-i18n-title="admin.refresh">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7" /></svg>
+              </button>
+            </div>
+            <div id="storage-body" aria-live="polite"></div>
+          </section>
+
+          <section class="card manage-card" aria-labelledby="backup-title">
+            <div class="manage-head">
+              <span class="manage-icon">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v13H4z" /><path d="M3 4h18v3H3zM10 11h4" /><path d="M12 14v4M10 16l2 2 2-2" /></svg>
+              </span>
+              <div class="manage-titles">
+                <h2 id="backup-title" data-i18n="backup.title">Backup &amp; transfer</h2>
+                <p class="muted small" data-i18n="backup.subtitle">Move every response to another server, or restore it here.</p>
+              </div>
+            </div>
+            <div class="backup-actions">
+              <button class="btn" type="button" id="btn-backup-export">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5" /><path d="M4 17v3h16v-3" /></svg>
+                <span data-i18n="backup.export">Export data</span>
+              </button>
+              <button class="btn" type="button" id="btn-backup-import">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" /><path d="M4 17v3h16v-3" /></svg>
+                <span data-i18n="backup.import">Import data</span>
+              </button>
+              <input type="file" id="backup-file" accept=".json,application/json" hidden />
+            </div>
+            <ul class="backup-notes">
+              <li data-i18n="backup.note1"></li>
+              <li data-i18n="backup.note2"></li>
+              <li class="is-warn" data-i18n="backup.note3"></li>
+            </ul>
+          </section>
+        </div>
       </section>
     </main>
 
@@ -282,6 +328,46 @@
         <div class="dialog-foot">
           <button class="btn btn-sm" type="button" data-close data-i18n="pwd.cancel">Cancel</button>
           <button class="btn btn-primary btn-sm" type="submit" data-i18n="pwd.save">Update password</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Import a backup -->
+    <dialog class="dialog dialog-md" id="import-dialog" aria-labelledby="import-title">
+      <form id="import-form" novalidate>
+        <div class="dialog-head">
+          <h2 id="import-title" data-i18n="import.title">Import data</h2>
+          <button class="btn btn-ghost btn-sm icon-btn" type="button" data-close data-i18n-title="detail.close">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+        <div class="dialog-body stack">
+          <dl class="import-summary" id="import-summary"></dl>
+          <fieldset class="import-modes" id="import-modes">
+            <legend class="label" data-i18n="import.mode">How should the responses be added?</legend>
+            <div class="chips">
+              <label class="chip is-checked">
+                <input type="radio" name="import-mode" value="merge" checked />
+                <span class="box is-radio"></span>
+                <span class="chip-label"><span data-i18n="import.merge">Add new responses only</span><small data-i18n="import.mergeHint"></small></span>
+              </label>
+              <label class="chip">
+                <input type="radio" name="import-mode" value="replace" />
+                <span class="box is-radio"></span>
+                <span class="chip-label"><span data-i18n="import.replace">Replace all current data</span><small data-i18n="import.replaceHint"></small></span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="import-progress" id="import-progress" hidden>
+            <div class="progress-track"><div class="progress-fill" id="import-fill"></div></div>
+            <p class="small muted" id="import-status" aria-live="polite"></p>
+          </div>
+          <div class="alert alert-error" id="import-error" role="alert" hidden></div>
+          <div class="alert alert-success" id="import-result" role="status" hidden></div>
+        </div>
+        <div class="dialog-foot">
+          <button class="btn btn-sm" type="button" data-close id="import-cancel" data-i18n="pwd.cancel">Cancel</button>
+          <button class="btn btn-primary btn-sm" type="submit" id="import-submit" data-i18n="import.start">Import</button>
         </div>
       </form>
     </dialog>

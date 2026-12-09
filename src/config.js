@@ -15,6 +15,11 @@ const int = (v, d) => {
   return Number.isFinite(n) && n > 0 ? n : d;
 };
 
+function megabytes(v) {
+  const n = Number.parseFloat(v);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 1024 * 1024) : null;
+}
+
 function parseTrustProxy(v) {
   if (v === undefined || v === '') return false;
   if (v === 'true') return true;
@@ -42,6 +47,9 @@ export const config = {
   // Force the "Secure" cookie flag (recommended in production behind HTTPS).
   secureCookies: process.env.SECURE_COOKIES ? process.env.SECURE_COOKIES === 'true' : onVercel,
   submitLimitPerHour: int(process.env.SUBMIT_LIMIT_PER_HOUR, 20),
+  // Space set aside for the data, shown on the dashboard. Optional: without it the total is
+  // the database's own limit (Upstash free plan: 256 MB) or, with local files, the free disk.
+  storageLimitBytes: megabytes(process.env.STORAGE_LIMIT_MB),
 };
 
 export const MIN_PASSWORD_LENGTH = 10;

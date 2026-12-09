@@ -1,5 +1,5 @@
 import { SUBSPECIALTIES, MULTI_FIELDS, BETA_OPTIONS } from './schema.js';
-import { fmtDate, fmtNum, fmtPct, LANGS } from './i18n.js';
+import { fmtDate, fmtNum, fmtPct, fmtBytes, LANGS } from './i18n.js';
 import { initPrefs, onLangChange, t, getLang, h, icon } from './ui.js';
 import { toolLogo, makerLogo } from './logos.js';
 
@@ -27,6 +27,11 @@ const state = {
   filters: emptyFilters(),
   current: null,
   loginMessage: null,
+  storage: null,
+  storageError: false,
+  importing: null, // { name, size, records, exportedAt, source } of the chosen backup file
+  importBusy: false,
+  importResult: null,
 };
 
 // ---------------------------------------------------------------------------
@@ -151,7 +156,7 @@ async function showDashboard() {
   $('login-view').hidden = true;
   $('dash-view').hidden = false;
   $('session-actions').hidden = false;
-  await load();
+  await Promise.all([load(), loadStorage()]);
 }
 
 async function load() {
@@ -520,6 +525,7 @@ async function deleteCurrent() {
     $('detail-dialog').close();
     apply({ keepPage: true });
     toast(t('detail.deleted'));
+    loadStorage();
   } catch (err) {
     if (!handleError(err)) toast(t('err.server'));
   }
@@ -547,21 +553,310 @@ async function exportAs(format, btn) {
       },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const blob = await res.blob();
-    const cd = res.headers.get('Content-Disposition') || '';
-    const name = /filename="([^"]+)"/.exec(cd)?.[1] || `ophthalmology-ai-survey.${format}`;
-    const url = URL.createObjectURL(blob);
-    const a = h('a', { href: url, download: name });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    downloadBlob(await res.blob(), fileNameOf(res, `ophthalmology-ai-survey.${format}`));
     $('toast').replaceChildren();
   } catch (err) {
     if (!handleError(err)) toast(t('export.error'));
   } finally {
     btn.removeAttribute('aria-busy');
   }
+}
+
+function fileNameOf(res, fallback) {
+  return /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || fallback;
+}
+
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// ---------------------------------------------------------------------------
+// Storage usage
+// ---------------------------------------------------------------------------
+async function loadStorage() {
+  try {
+    state.storage = await api('/api/admin/storage');
+    state.storageError = false;
+  } catch (err) {
+    if (handleError(err)) return;
+    state.storageError = true;
+  }
+  renderStorage();
+}
+
+/** Percentage with more precision for small values, so a few KB of 256 MB is not shown as 0%. */
+function usedPct(ratio) {
+  const opts = ratio > 0 && ratio < 0.1 ? { style: 'percent', maximumSignificantDigits: 2 } : { style: 'percent', maximumFractionDigits: 0 };
+  try {
+    return new Intl.NumberFormat(LANGS[getLang()].locale, opts).format(ratio);
+  } catch {
+    return `${(ratio * 100).toFixed(1)}%`;
+  }
+}
+
+function renderStorage() {
+  const host = $('storage-body');
+  const s = state.storage;
+  if (!s) {
+    $('storage-provider').textContent = '';
+    host.replaceChildren(state.storageError ? h('p', { class: 'muted small', text: t('storage.error') }) : '');
+    return;
+  }
+  const lang = getLang();
+  const size = (b) => (b === null || b === undefined ? '—' : fmtBytes(lang, b));
+  $('storage-provider').textContent = t(s.backend === 'redis' ? 'storage.redis' : 'storage.files');
+
+  const ratio = s.totalBytes ? Math.min(1, s.usedBytes / s.totalBytes) : 0;
+  const fill = h('div', { class: 'meter-fill' });
+  fill.style.setProperty('--w', `${ratio > 0 ? Math.max(1, ratio * 100) : 0}%`);
+  const level = ratio >= 0.9 ? ' is-danger' : ratio >= 0.75 ? ' is-warn' : '';
+  const pct = usedPct(ratio);
+
+  const avg = s.responses ? s.dataBytes / s.responses : 0;
+  let line = null;
+  if (s.responses) {
+    let text = t('storage.responses', { n: n(s.responses), size: fmtBytes(lang, avg) });
+    if (avg && s.availableBytes !== null) text += ` · ${t('storage.room', { n: n(Math.floor(s.availableBytes / avg)) })}`;
+    line = h('p', { class: 'storage-line', text });
+  }
+  const notes = [t(`storage.src.${s.limitSource}`, { size: size(s.totalBytes) })];
+  if (s.usedSource === 'estimated') notes.push(t('storage.estimated'));
+
+  // replaceChildren() would print a null as text, so the optional line is filtered out.
+  const parts = [
+    h(
+      'div',
+      {
+        class: `meter${level}`,
+        role: 'meter',
+        'aria-label': t('storage.used'),
+        'aria-valuemin': '0',
+        'aria-valuemax': '100',
+        'aria-valuenow': String(Math.round(ratio * 1000) / 10),
+        'aria-valuetext': pct,
+      },
+      fill,
+    ),
+    h(
+      'div',
+      { class: 'meter-legend' },
+      h('span', { class: 'meter-pct', text: t('storage.pct', { p: pct }) }),
+      h('span', { class: 'muted', text: `${size(s.usedBytes)} / ${size(s.totalBytes)}` }),
+    ),
+    h(
+      'dl',
+      { class: 'storage-grid' },
+      h('div', { class: 'storage-item' }, h('dt', { text: t('storage.total') }), h('dd', { text: size(s.totalBytes) })),
+      h('div', { class: 'storage-item is-used' }, h('dt', { text: t('storage.used') }), h('dd', { text: size(s.usedBytes) })),
+      h('div', { class: 'storage-item is-free' }, h('dt', { text: t('storage.free') }), h('dd', { text: size(s.availableBytes) })),
+    ),
+    line,
+    h('p', { class: 'muted small storage-note', text: notes.join(' ') }),
+  ];
+  host.replaceChildren(...parts.filter(Boolean));
+}
+
+// ---------------------------------------------------------------------------
+// Backup: export everything as JSON, import a backup file
+// ---------------------------------------------------------------------------
+const BACKUP_FORMAT = 'ophthalmology-ai-survey-backup';
+const MAX_BACKUP_FILE = 100 * 1024 * 1024;
+// One import request: at most 500 records and about 1.5 MB (Vercel accepts bodies up to 4.5 MB).
+const CHUNK_RECORDS = 500;
+const CHUNK_BYTES = 1.5 * 1024 * 1024;
+
+async function exportBackup(btn) {
+  btn.setAttribute('aria-busy', 'true');
+  toast(t('export.busy'));
+  try {
+    const res = await api('/api/admin/backup', { raw: true });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    const count = JSON.parse(text).count;
+    downloadBlob(new Blob([text], { type: 'application/json' }), fileNameOf(res, 'ophthalmology-ai-backup.json'));
+    toast(t('backup.exported', { n: n(count) }));
+  } catch (err) {
+    if (!handleError(err)) toast(t('backup.exportError'));
+  } finally {
+    btn.removeAttribute('aria-busy');
+  }
+}
+
+async function readBackupFile(file) {
+  if (!file) return;
+  if (file.size > MAX_BACKUP_FILE) {
+    toast(t('backup.tooBig', { size: fmtBytes(getLang(), MAX_BACKUP_FILE) }));
+    return;
+  }
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    toast(t('backup.badFile'));
+    return;
+  }
+  // A backup from the dashboard, or a bare list of records (e.g. data/responses.json of a local server).
+  let records = null;
+  if (Array.isArray(data)) records = data;
+  else if (data && typeof data === 'object' && Array.isArray(data.responses) && (!data.format || data.format === BACKUP_FORMAT)) {
+    records = data.responses;
+  }
+  if (!records) {
+    toast(t('backup.badFile'));
+    return;
+  }
+  if (!records.length) {
+    toast(t('backup.empty'));
+    return;
+  }
+  state.importing = {
+    name: file.name,
+    size: file.size,
+    records,
+    exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : '',
+    source: typeof data.source === 'string' ? data.source : '',
+  };
+  state.importResult = null;
+  $('import-form').reset();
+  syncImportModes();
+  $('import-progress').hidden = true;
+  $('import-error').hidden = true;
+  $('import-submit').hidden = false;
+  $('import-cancel').textContent = t('pwd.cancel');
+  renderImportSummary();
+  renderImportResult();
+  $('import-dialog').showModal();
+}
+
+function renderImportSummary() {
+  const f = state.importing;
+  if (!f) return;
+  const row = (key, value) => (value ? h('div', { class: 'import-row' }, h('dt', { text: t(key) }), h('dd', { text: value })) : null);
+  const rows = [
+    row('import.file', `${f.name} · ${fmtBytes(getLang(), f.size)}`),
+    row('import.count', n(f.records.length)),
+    row('import.exportedAt', f.exportedAt ? fmtDate(getLang(), f.exportedAt) : ''),
+    row('import.source', f.source),
+  ];
+  $('import-summary').replaceChildren(...rows.filter(Boolean));
+}
+
+function syncImportModes() {
+  $('import-modes')
+    .querySelectorAll('.chip')
+    .forEach((chip) => chip.classList.toggle('is-checked', chip.querySelector('input').checked));
+}
+
+function setImportBusy(busy) {
+  state.importBusy = busy;
+  const dialog = $('import-dialog');
+  dialog.toggleAttribute('data-busy', busy);
+  $('import-modes').disabled = busy;
+  $('import-submit').toggleAttribute('aria-busy', busy);
+  $('import-submit').disabled = busy;
+  dialog.querySelectorAll('[data-close]').forEach((b) => (b.disabled = busy));
+}
+
+function setImportProgress(done, total) {
+  $('import-progress').hidden = false;
+  $('import-fill').style.setProperty('--p', `${total ? (done / total) * 100 : 0}%`);
+  $('import-status').textContent = t('import.busy', { done: n(done), total: n(total) });
+}
+
+/** Splits the records into request-sized parts. */
+function chunkRecords(records) {
+  const encoder = new TextEncoder();
+  const chunks = [];
+  let current = [];
+  let bytes = 0;
+  for (const record of records) {
+    const size = encoder.encode(JSON.stringify(record) ?? 'null').length + 1;
+    if (current.length && (current.length >= CHUNK_RECORDS || bytes + size > CHUNK_BYTES)) {
+      chunks.push(current);
+      current = [];
+      bytes = 0;
+    }
+    current.push(record);
+    bytes += size;
+  }
+  if (current.length) chunks.push(current);
+  return chunks;
+}
+
+async function runImport() {
+  const f = state.importing;
+  if (!f || state.importBusy) return;
+  const mode = $('import-form').elements['import-mode'].value;
+  if (mode === 'replace' && !window.confirm(t('import.confirmReplace', { n: n(f.records.length) }))) return;
+
+  setImportBusy(true);
+  $('import-error').hidden = true;
+  const totals = { added: 0, updated: 0, unchanged: 0, skipped: 0, invalid: 0, removed: 0 };
+  const keep = [];
+  let done = 0;
+  let failed = false;
+  let notPruned = false;
+  state.importResult = { totals, failed, notPruned };
+  try {
+    for (const chunk of chunkRecords(f.records)) {
+      setImportProgress(done, f.records.length);
+      const r = await api('/api/admin/backup/import', { method: 'POST', body: { mode, records: chunk } });
+      for (const k of Object.keys(totals)) totals[k] += Number(r[k]) || 0;
+      for (const id of r.ids || []) keep.push(id);
+      done += chunk.length;
+    }
+    setImportProgress(done, f.records.length);
+    if (mode === 'replace') {
+      // Only once every part is in: responses that are not in the file are removed.
+      if (totals.invalid === 0 && keep.length) {
+        $('import-status').textContent = t('import.pruning');
+        const r = await api('/api/admin/backup/prune', { method: 'POST', body: { keep } });
+        totals.removed += Number(r.removed) || 0;
+      } else {
+        notPruned = true;
+      }
+    }
+  } catch (err) {
+    failed = true;
+    setImportBusy(false);
+    if (handleError(err)) {
+      $('import-dialog').close();
+      return;
+    }
+    $('import-error').textContent = t('import.error');
+    $('import-error').hidden = false;
+  }
+  setImportBusy(false);
+  state.importResult = { totals, failed, notPruned };
+  renderImportResult();
+  if (!failed) {
+    $('import-progress').hidden = true;
+    $('import-submit').hidden = true;
+    $('import-cancel').textContent = t('detail.close');
+  }
+  await Promise.all([load(), loadStorage()]);
+}
+
+function renderImportResult() {
+  const box = $('import-result');
+  const r = state.importResult;
+  const lines = r ? Object.entries(r.totals).filter(([, v]) => v > 0) : [];
+  if (!r || (r.failed && !lines.length)) {
+    box.hidden = true;
+    return;
+  }
+  const parts = [
+    r.failed ? null : h('strong', { text: t('import.done') }),
+    lines.length ? h('ul', {}, lines.map(([k, v]) => h('li', { text: t(`import.${k}`, { n: n(v) }) }))) : null,
+    r.notPruned ? h('p', { text: t('import.notPruned') }) : null,
+  ];
+  box.replaceChildren(...parts.filter(Boolean));
+  box.hidden = false;
 }
 
 // ---------------------------------------------------------------------------
@@ -633,7 +928,8 @@ function bind() {
     state.rows = [];
     showLogin();
   });
-  $('btn-refresh').addEventListener('click', () => load());
+  $('btn-refresh').addEventListener('click', () => Promise.all([load(), loadStorage()]));
+  $('btn-storage-refresh').addEventListener('click', () => loadStorage());
 
   // Filters
   let qTimer;
@@ -711,8 +1007,29 @@ function bind() {
   document.querySelectorAll('dialog').forEach((d) => {
     d.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => d.close()));
     d.addEventListener('click', (e) => {
-      if (e.target === d) d.close();
+      if (e.target === d && !d.hasAttribute('data-busy')) d.close();
     });
+    // Esc must not close a dialog in the middle of an import.
+    d.addEventListener('cancel', (e) => {
+      if (d.hasAttribute('data-busy')) e.preventDefault();
+    });
+  });
+
+  // Backup
+  $('btn-backup-export').addEventListener('click', (e) => exportBackup(e.currentTarget));
+  $('btn-backup-import').addEventListener('click', () => {
+    $('backup-file').value = '';
+    $('backup-file').click();
+  });
+  $('backup-file').addEventListener('change', (e) => readBackupFile(e.target.files[0]));
+  $('import-modes').addEventListener('change', syncImportModes);
+  $('import-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    runImport();
+  });
+  $('import-dialog').addEventListener('close', () => {
+    state.importing = null;
+    state.importResult = null;
   });
   $('detail-delete').addEventListener('click', deleteCurrent);
 
@@ -751,6 +1068,11 @@ function rerender() {
   if (!$('dash-view').hidden) apply({ keepPage: true });
   renderLoginMessage();
   if ($('detail-dialog').open) renderDetail();
+  renderStorage();
+  if ($('import-dialog').open) {
+    renderImportSummary();
+    renderImportResult();
+  }
 }
 
 async function start() {

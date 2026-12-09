@@ -6,6 +6,8 @@ A survey site for ophthalmologists and eye surgeons, built to collect input for 
 
 - **Survey page** (`/`): name, specialty (fixed: Ophthalmology), subspecialty (17 options incl. "Other"), email, personal phone, AI tools used (multi-select, grouped, with each product's official logo), the examination and pre-operative devices used in their clinic or hospital (multi-select, device names in English, with "Other"), the companies that make those devices (multi-select, with each company's logo, "Not sure" and "Other"), what doctors look for in AI today, missing features they want, and whether they agree to use the first trial version free of charge and send suggestions (agree / do not agree). Before submitting, a privacy statement explains that the data is confidential, not used for marketing or commercial purposes, and collected only for research; then a consent checkbox.
 - **Admin dashboard** (`/admin`): sign-in, statistics, charts, search, filtering (subspecialty, AI tool, device, manufacturer, free-trial answer, date range), sorting, paging, response details, delete, password change, and export to **CSV, Excel (XLSX) and PDF** (the PDF shows each AI tool and manufacturer with its logo). Exports contain the filtered rows in the current order and use the dashboard's current language.
+- **Database storage panel** (dashboard): the total space set aside for the data, the space used and the space available, with a usage bar, the number of responses, their average size and about how many more fit.
+- **Backup & transfer** (dashboard): **Export data** downloads every response as one JSON file; **Import data** loads such a file into this or any other copy of the site (Vercel + Redis or a normal server), either adding only new responses or replacing all current data. See [Moving the data to another server](#moving-the-data-to-another-server).
 - **Three languages:** English (default), Arabic (full right-to-left layout) and French. Each has its own address — `/` (English), `/ar` and `/fr` — rendered on the server in that language; old `?lang=` links redirect there.
 - **Three appearance modes:** Dark (default), Light and System. Colour contrast is checked in both themes.
 - **Responsive** on phones, tablets and desktops.
@@ -51,6 +53,7 @@ Copy `.env.example` to `.env` and adjust as needed:
 | `SITE_URL` | `https://ophthalmology-ai.vercel.app` | Public address used in canonical links, hreflang, the sitemap and link previews |
 | `GOOGLE_SITE_VERIFICATION` | (none) | The `content` value of Google Search Console's HTML-tag ownership check |
 | `BING_SITE_VERIFICATION` | (none) | The `content` value of Bing Webmaster Tools' `msvalidate.01` tag |
+| `STORAGE_LIMIT_MB` | (none) | Total space shown in the dashboard's storage panel. Without it: 250 MB with Upstash Redis (its free plan), or the data files plus the free disk space on a normal server. Set it after upgrading the Upstash plan |
 
 ## Security measures
 
@@ -82,6 +85,29 @@ Until Redis is connected the survey shows an error when sending and the API answ
 2. Keep `DATA_DIR` on a **persistent disk** and **back it up**. It holds the doctors' personal data.
 3. Set `ADMIN_PASSWORD` (or run `npm run set-password` once on the server).
 
+### Moving the data to another server
+
+1. On the old site, open the dashboard and click **Export data** (Backup & transfer panel). The file `ophthalmology-ai-backup-YYYY-MM-DD.json` holds every response.
+2. Deploy the site on the new server (Vercel or your own) and sign in to its dashboard. The admin password is not part of the backup; each server has its own.
+3. Click **Import data**, choose the file and pick a mode:
+   - **Add new responses only** keeps what is there and skips responses whose id or email already exists.
+   - **Replace all current data** makes the site match the file: responses in the file are written over, and, once every part has been imported, responses that are not in the file are deleted. Nothing is deleted if any record in the file is invalid.
+
+Every record is checked with the same rules as a new survey answer; invalid ones are counted and skipped. Large files are sent in parts of up to 500 responses, so an interrupted import can simply be run again. The import also accepts a plain list of responses, such as `data/responses.json` from a normal server. The file contains personal data: store and share it with care.
+
+Backup file format (version 1):
+
+```json
+{
+  "format": "ophthalmology-ai-survey-backup",
+  "version": 1,
+  "exportedAt": "2026-12-09T08:00:00.000Z",
+  "source": "ophthalmology-ai.vercel.app",
+  "count": 1,
+  "responses": [{ "id": "…", "createdAt": "…", "lang": "en", "name": "…", "email": "…", "…": "…" }]
+}
+```
+
 ## Project structure
 
 ```
@@ -89,6 +115,7 @@ server.js              Express server, API routes, security headers
 src/config.js          Settings (.env)
 src/seo.js             Per-language page rendering, title/description, hreflang, link previews, JSON-LD, robots.txt, sitemap.xml
 src/store.js           Atomic JSON storage (local server)
+src/backup.js          Backup file format and the checks applied to imported records
 src/auth.js            Password hashing, sessions, rate limiting
 src/backend.js         Chooses local files or Redis
 src/redis.js           Upstash Redis REST client; src/redis-store.js: the Redis versions of the above (Vercel)
@@ -125,6 +152,8 @@ To add or rename a subspecialty, AI tool, device or manufacturer: add its key in
 - **الأسئلة:** تشمل أدوات الذكاء الاصطناعي المستخدمة، وأجهزة الفحص والتحضير في العيادة أو المستشفى (بأسمائها الإنجليزية)، والشركات المصنّعة لها مع شعار كل شركة. كل هذه الأسئلة تقبل أكثر من اختيار.
 - **قبل الإرسال:** سؤال عن الموافقة على استخدام أول نسخة تجريبية مجاناً وتقديم المقترحات (موافق / غير موافق)، ثم بيان الخصوصية (البيانات سرية، ولا تُستخدم لأغراض تسويقية أو تجارية، وغرضها بحثي وعلمي بحت)، ثم مربع الموافقة.
 - **التصدير:** CSV وExcel وPDF، مع دعم كامل للنص العربي، ويشمل التصدير النتائج المفلترة بالترتيب الحالي.
+- **مساحة قاعدة البيانات:** لوحة في صفحة الإدارة تعرض المساحة الإجمالية المخصّصة والمساحة المستهلكة والمتاحة. على Vercel الإجمالي ٢٥٠ ميغابايت (الخطة المجانية لـ Upstash)؛ وعند ترقية الخطة اضبط المتغير `STORAGE_LIMIT_MB` على السعة الجديدة.
+- **النسخ الاحتياطي ونقل البيانات:** زر «تصدير البيانات» ينزّل كل الإجابات في ملف JSON واحد، وزر «استيراد البيانات» يحمّل هذا الملف في هذا الموقع أو في أي نسخة أخرى منه (على Vercel أو على خادم عادي)، إما بإضافة الإجابات الجديدة فقط أو باستبدال كل البيانات الحالية. كلمة مرور المشرف ليست ضمن الملف.
 - **الحماية:** تشفير كلمة المرور، وقفل الدخول بعد ٥ محاولات خاطئة، وجلسات آمنة، وحماية من الطلبات الخارجية والرسائل المزعجة.
 - **عند النشر:** استخدم HTTPS، واحتفظ بنسخة احتياطية من مجلد `data` لأنه يحتوي على بيانات الأطباء.
 - **على Vercel:** تُحفظ البيانات في قاعدة Upstash Redis بدلاً من مجلد `data`. اربط القاعدة من تبويب Storage في مشروع Vercel، وأضف المتغير `ADMIN_PASSWORD` (١٠ أحرف على الأقل) ثم أعد النشر. التفاصيل في قسم Deploying أعلاه.
