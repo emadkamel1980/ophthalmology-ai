@@ -70,11 +70,13 @@ function handleError(err) {
 }
 
 let toastTimer;
-function toast(message) {
+function toast(message, { detail = '', ms = 3200 } = {}) {
   const host = $('toast');
-  host.replaceChildren(h('div', { class: 'toast-msg', text: message }));
+  const box = h('div', { class: 'toast-msg', text: message });
+  if (detail) box.append(h('small', { class: 'toast-detail', dir: 'ltr', text: detail }));
+  host.replaceChildren(box);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => host.replaceChildren(), 3200);
+  toastTimer = setTimeout(() => host.replaceChildren(), ms);
 }
 
 const n = (v) => fmtNum(getLang(), v);
@@ -596,11 +598,17 @@ async function exportAs(format, btn) {
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      const err = new Error(data.error || `HTTP ${res.status}`);
+      err.detail = data.detail || `HTTP ${res.status}`;
+      throw err;
+    }
     downloadBlob(await res.blob(), fileNameOf(res, `ophthalmology-ai-survey.${format}`));
     $('toast').replaceChildren();
   } catch (err) {
-    if (!handleError(err)) toast(t('export.error'));
+    // The technical reason stays longer on screen so it can be read or photographed.
+    if (!handleError(err)) toast(t('export.error'), err.detail ? { detail: err.detail, ms: 12000 } : {});
   } finally {
     btn.removeAttribute('aria-busy');
   }

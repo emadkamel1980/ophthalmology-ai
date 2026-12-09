@@ -1530,6 +1530,15 @@ input.ltr-field {
   box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.5);
   animation: toast 0.3s var(--ease);
 }
+.toast-detail {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.8;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
 @keyframes toast {
   from {
     opacity: 0;

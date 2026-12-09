@@ -1,19 +1,29 @@
 // PDF report with proper Arabic shaping and mixed-direction (bidi) text.
 // PDFKit + fontkit shape Arabic glyphs; bidi-js gives us the visual order of runs.
-import path from 'node:path';
-import PDFDocument from 'pdfkit';
+import fs from 'node:fs';
+import PDFDocument, { registerStdFonts } from 'pdfkit';
+import Helvetica from 'pdfkit/standard-fonts/Helvetica';
 import bidiFactory from 'bidi-js';
-import { ROOT } from '../config.js';
 import { t, fmtDate, fmtNum, LANGS } from '../../public/js/i18n.js';
 import { drawToolLogo, drawMakerLogo, makerLogoWidth } from './tool-logos.js';
 
+// Hosts such as Vercel copy into the server only the files the code visibly uses. PDFKit sets
+// Helvetica on every new document and loads it from its own folder at run time, which such a host
+// leaves out, so the export failed there: importing the font here makes it part of the server.
+registerStdFonts(Helvetica);
+
 const bidi = bidiFactory();
-const FONT_DIR = path.join(ROOT, 'assets', 'fonts');
-const FONTS = {
-  regular: path.join(FONT_DIR, 'IBMPlexSansArabic-Regular.ttf'),
-  semibold: path.join(FONT_DIR, 'IBMPlexSansArabic-SemiBold.ttf'),
-  bold: path.join(FONT_DIR, 'IBMPlexSansArabic-Bold.ttf'),
-};
+// The fonts are read with literal new URL(…, import.meta.url) paths, which such hosts recognise
+// and include. They are read on the first export (not at start-up) and kept in memory.
+let fonts = null;
+function fontFiles() {
+  fonts ??= {
+    regular: fs.readFileSync(new URL('../../assets/fonts/IBMPlexSansArabic-Regular.ttf', import.meta.url)),
+    semibold: fs.readFileSync(new URL('../../assets/fonts/IBMPlexSansArabic-SemiBold.ttf', import.meta.url)),
+    bold: fs.readFileSync(new URL('../../assets/fonts/IBMPlexSansArabic-Bold.ttf', import.meta.url)),
+  };
+  return fonts;
+}
 
 const C = {
   ink: '#0B1324',
@@ -301,9 +311,10 @@ export function toPdf(rows, { lang, timeZone }) {
     autoFirstPage: false,
     info: { Title: t(lang, 'report.title'), Author: 'Ophthalmology AI Survey', Creator: 'Ophthalmology AI Survey' },
   });
-  doc.registerFont('regular', FONTS.regular);
-  doc.registerFont('semibold', FONTS.semibold);
-  doc.registerFont('bold', FONTS.bold);
+  const files = fontFiles();
+  doc.registerFont('regular', files.regular);
+  doc.registerFont('semibold', files.semibold);
+  doc.registerFont('bold', files.bold);
   doc.on('pageAdded', () => pageChrome(doc));
   doc.addPage();
 

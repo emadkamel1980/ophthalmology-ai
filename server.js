@@ -421,7 +421,14 @@ api.post(
       timeZone = 'UTC';
     }
 
-    const buffer = await buildExport(format, rows, { lang, timeZone });
+    let buffer;
+    try {
+      buffer = await buildExport(format, rows, { lang, timeZone });
+    } catch (err) {
+      // The reason is shown to the signed-in admin under the error message, to help fix it.
+      console.error(`Export (${format}) failed:`, err);
+      return res.status(500).json({ error: 'export_failed', detail: String(err?.message || err).slice(0, 240) });
+    }
     const stamp = new Date().toISOString().slice(0, 10);
     res.set({
       'Content-Type': EXPORT_TYPES[format],
