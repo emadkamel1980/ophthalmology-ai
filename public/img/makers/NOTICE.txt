@@ -24,6 +24,19 @@ optopol.png     https://optopol.com/wp-content/uploads/2025/02/Optopol_logo.png
 cso.png         https://csoitalia.it/ (white logo "logo_bianco"; recoloured dark)
 alcon.png       https://www.alcon.com/ (white logo; recoloured dark)
 
+Makers of visual electrophysiology systems (ERG, VEP, EOG), downloaded on 2026-12-09
+from each company's own website:
+
+diagnosys.png   https://www.diagnosysllc.com/wp-content/uploads/2024/05/diagnosys-logo-300x114.png
+lkc.png         https://lkc.com/wp-content/uploads/2026/02/LKC_AMETEK_website_logo_RGB_color.png
+                (the "AMETEK" line under the logo removed)
+metrovision.png https://metrovision.fr/images/logotest.jpg (JPEG; white background made transparent;
+                only the "METROVISION" wordmark kept, as the drawing around it cannot be read
+                at the size shown; kept at its original 16 px height)
+roland.png      https://www.roland-consult.de/desktop/images/logo-roland.png
+                ("Electrophysiology and Imaging" line removed; kept at its original 54 px
+                height, as the source is too small to enlarge without blurring)
+
 The websites of Heidelberg Engineering and Huvitz refuse automated downloads, so
 these two logos come from other sources:
 

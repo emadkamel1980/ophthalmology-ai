@@ -52,6 +52,8 @@ export const DEVICE_GROUPS = [
     key: 'imaging',
     items: ['pentacam', 'biometer', 'oct', 'dryeye', 'fundus', 'perimeter', 'topographer', 'specular', 'ultrasound'],
   },
+  // Visual electrophysiology
+  { key: 'electro', items: ['erg', 'vep', 'eog'] },
   { key: 'misc', items: ['other'] },
 ];
 export const DEVICES = DEVICE_GROUPS.flatMap((g) => g.items);
@@ -78,6 +80,8 @@ export const MANUFACTURER_GROUPS = [
       'alcon',
     ],
   },
+  // Makers of visual electrophysiology systems (ERG, VEP, EOG)
+  { key: 'electro', items: ['diagnosys', 'lkc', 'metrovision', 'roland'] },
   { key: 'misc', items: ['unsure', 'other'] },
 ];
 export const MANUFACTURERS = MANUFACTURER_GROUPS.flatMap((g) => g.items);

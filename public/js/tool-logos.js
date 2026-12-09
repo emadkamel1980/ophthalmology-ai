@@ -47,6 +47,10 @@ export const MAKER_LOGOS = {
   optopol: 'optopol.png',
   cso: 'cso.png',
   alcon: 'alcon.png',
+  diagnosys: 'diagnosys.png',
+  lkc: 'lkc.png',
+  metrovision: 'metrovision.png',
+  roland: 'roland.png',
 };
 
 /** Icons for manufacturer answers without a logo. */
