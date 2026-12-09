@@ -8,7 +8,7 @@ A survey site for ophthalmologists and eye surgeons, built to collect input for 
 - **Admin dashboard** (`/admin`): sign-in, statistics, charts, search, filtering (subspecialty, AI tool, device, manufacturer, free-trial answer, date range), sorting, paging, response details, delete, password change, and export to **CSV, Excel (XLSX) and PDF** (the PDF shows each AI tool and manufacturer with its logo). Exports contain the filtered rows in the current order and use the dashboard's current language.
 - **Database storage panel** (dashboard): the total space set aside for the data, the space used and the space available, with a usage bar, the number of responses, their average size and about how many more fit.
 - **Backup & transfer** (dashboard): **Export data** downloads every response as one JSON file; **Import data** loads such a file into this or any other copy of the site (Vercel + Redis or a normal server), either adding only new responses or replacing all current data. See [Moving the data to another server](#moving-the-data-to-another-server).
-- **Footer:** the developer's contact details (call, text message, WhatsApp, e-mail), links to the developer's Facebook, Instagram, Threads, X and LinkedIn pages with each network's official logo, the location (Egypt, Cairo, Heliopolis) and the weekday and date of the last update. That date is the date of the latest commit, so it changes by itself with every update; on Vercel it is recorded during each deploy by `scripts/build-info.js` (the `buildCommand` in `vercel.json`).
+- **Footer:** the developer's contact details (call, text message, WhatsApp, e-mail), links to the developer's Facebook, Instagram, Threads, X and LinkedIn pages with each network's official logo, the location (Egypt, Cairo, Heliopolis), the weekday, date and time (Cairo time) of the last update, and the version and build number. The date and time are those of the latest commit, and the build number is the number of commits since the project began, so both change by themselves with every update; on Vercel they are recorded during each deploy by `scripts/build-info.js` (the `buildCommand` in `vercel.json`). See [Versions](#versions).
 - **Three languages:** English (default), Arabic (full right-to-left layout) and French. Each has its own address — `/` (English), `/ar` and `/fr` — rendered on the server in that language; old `?lang=` links redirect there.
 - **Three appearance modes:** Dark (default), Light and System. Colour contrast is checked in both themes.
 - **Responsive** on phones, tablets and desktops.
@@ -109,6 +109,13 @@ Backup file format (version 1):
 }
 ```
 
+## Versions
+
+The footer shows the version and build number of the running site, for example "Version: 1.7.0 · Build 13".
+
+- **Version** is `version` in `package.json`. Raise it with each release (the last number for fixes, the middle one for new features) and add a line to [CHANGELOG.md](CHANGELOG.md).
+- **Build number** is the number of commits since the project began, counted at each deploy, so it needs no editing. Vercel checks out only the latest commits, so `scripts/build-info.js` first fetches the full history and, failing that, asks GitHub for the count. If neither works the build number is left out and the version is shown alone.
+
 ## Project structure
 
 ```
@@ -117,7 +124,7 @@ src/config.js          Settings (.env)
 src/seo.js             Per-language page rendering, title/description, hreflang, link previews, JSON-LD, robots.txt, sitemap.xml
 src/store.js           Atomic JSON storage (local server)
 src/backup.js          Backup file format and the checks applied to imported records
-src/last-updated.js    Date of the last update shown in the footer (latest git commit; scripts/build-info.js stores it at deploy time)
+src/build-info.js      Version, build number and last update shown in the footer (from git; scripts/build-info.js stores them at deploy time)
 src/auth.js            Password hashing, sessions, rate limiting
 src/backend.js         Chooses local files or Redis
 src/redis.js           Upstash Redis REST client; src/redis-store.js: the Redis versions of the above (Vercel)
@@ -154,7 +161,7 @@ To add or rename a subspecialty, AI tool, device or manufacturer: add its key in
 - **الأسئلة:** تشمل أدوات الذكاء الاصطناعي المستخدمة، وأجهزة الفحص والتحضير في العيادة أو المستشفى (بأسمائها الإنجليزية، ومنها أجهزة رسم الشبكية والفحوصات الكهربية ERG وVEP وEOG)، والشركات المصنّعة لها مع شعار كل شركة (ومنها شركات أجهزة الفحوصات الكهربية: Diagnosys وLKC Technologies وMetrovision وRoland Consult). كل هذه الأسئلة تقبل أكثر من اختيار.
 - **قبل الإرسال:** سؤال عن الموافقة على استخدام أول نسخة تجريبية مجاناً وتقديم المقترحات (موافق / غير موافق)، ثم بيان الخصوصية (البيانات سرية، ولا تُستخدم لأغراض تسويقية أو تجارية، وغرضها بحثي وعلمي بحت)، ثم مربع الموافقة.
 - **التصدير:** CSV وExcel وPDF، مع دعم كامل للنص العربي، ويشمل التصدير النتائج المفلترة بالترتيب الحالي.
-- **أسفل الصفحة:** وسائل الاتصال بالمطور، وروابط صفحاته على Facebook وInstagram وThreads وX وLinkedIn بالشعار الرسمي لكل منصة، والموقع الجغرافي (مصر، القاهرة، مصر الجديدة)، واليوم والتاريخ لآخر تحديث. يُحسب تاريخ آخر تحديث تلقائياً من آخر تعديل منشور، فلا يحتاج إلى تغيير يدوي.
+- **أسفل الصفحة:** وسائل الاتصال بالمطور، وروابط صفحاته على Facebook وInstagram وThreads وX وLinkedIn بالشعار الرسمي لكل منصة، والموقع الجغرافي (مصر، القاهرة، مصر الجديدة)، واليوم والتاريخ والوقت (بتوقيت القاهرة) لآخر تحديث، ورقم الإصدار ورقم البناء. يُحسب تاريخ آخر تحديث ووقته ورقم البناء (عدد التعديلات منذ بداية المشروع) تلقائياً عند كل نشر. أما رقم الإصدار فيُرفع مع كل إصدار جديد في `package.json`، ويُسجَّل التعديل في [CHANGELOG.md](CHANGELOG.md).
 - **مساحة قاعدة البيانات:** لوحة في صفحة الإدارة تعرض المساحة الإجمالية المخصّصة والمساحة المستهلكة والمتاحة. على Vercel الإجمالي ٢٥٠ ميغابايت (الخطة المجانية لـ Upstash)؛ وعند ترقية الخطة اضبط المتغير `STORAGE_LIMIT_MB` على السعة الجديدة.
 - **النسخ الاحتياطي ونقل البيانات:** زر «تصدير البيانات» ينزّل كل الإجابات في ملف JSON واحد، وزر «استيراد البيانات» يحمّل هذا الملف في هذا الموقع أو في أي نسخة أخرى منه (على Vercel أو على خادم عادي)، إما بإضافة الإجابات الجديدة فقط أو باستبدال كل البيانات الحالية. كلمة مرور المشرف ليست ضمن الملف.
 - **الحماية:** تشفير كلمة المرور، وقفل الدخول بعد ٥ محاولات خاطئة، وجلسات آمنة، وحماية من الطلبات الخارجية والرسائل المزعجة.

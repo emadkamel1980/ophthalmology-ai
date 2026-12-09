@@ -32,6 +32,9 @@ const en = {
   'footer.locationLabel': 'Location:',
   'footer.location': 'Egypt, Cairo, Heliopolis',
   'footer.updated': 'Last updated by the developer:',
+  'footer.cairoTime': '(Cairo time)',
+  'footer.version': 'Version:',
+  'footer.build': 'Build',
 
   'hero.badge': 'Ophthalmology × Artificial Intelligence',
   'hero.title': 'Help shape an AI model built for ophthalmologists',
@@ -379,6 +382,9 @@ const ar = {
   'footer.locationLabel': 'الموقع الجغرافي:',
   'footer.location': 'مصر، القاهرة، مصر الجديدة',
   'footer.updated': 'آخر تحديث من المطور:',
+  'footer.cairoTime': '(بتوقيت القاهرة)',
+  'footer.version': 'الإصدار:',
+  'footer.build': 'البناء رقم',
 
   'hero.badge': 'طب وجراحة العيون × الذكاء الاصطناعي',
   'hero.title': 'ساهم في بناء نموذج ذكاء اصطناعي مصمم لأطباء العيون',
@@ -688,6 +694,9 @@ const fr = {
   'footer.locationLabel': 'Localisation :',
   'footer.location': 'Égypte, Le Caire, Héliopolis',
   'footer.updated': 'Dernière mise à jour par le développeur :',
+  'footer.cairoTime': '(heure du Caire)',
+  'footer.version': 'Version :',
+  'footer.build': 'build',
 
   'hero.badge': 'Ophtalmologie × Intelligence artificielle',
   'hero.title': 'Participez à la création d’une IA conçue pour les ophtalmologistes',
@@ -1032,11 +1041,15 @@ export function fmtPct(lang, fraction) {
   }
 }
 
-/** Weekday and full date, e.g. "Wednesday 9 December 2026", on the developer's calendar (Cairo). */
-export function fmtDayDate(lang, iso) {
+/**
+ * Weekday and full date, e.g. "Wednesday, 9 December 2026", with the time when `withTime` is set
+ * ("… at 11:26"), on the developer's clock (Cairo).
+ */
+export function fmtDayDate(lang, iso, withTime = false) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' };
+  if (withTime) Object.assign(opts, { hour: 'numeric', minute: '2-digit' });
   try {
     return new Intl.DateTimeFormat(LANGS[normalizeLang(lang)].locale, opts).format(d);
   } catch {

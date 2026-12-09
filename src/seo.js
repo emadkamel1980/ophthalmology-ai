@@ -25,7 +25,8 @@ const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-function structuredData(lang, updatedAt) {
+function structuredData(lang, build = {}) {
+  const { updatedAt, version } = build;
   const url = pageUrl(lang);
   const data = {
     '@context': 'https://schema.org',
@@ -61,6 +62,7 @@ function structuredData(lang, updatedAt) {
         ],
         creator: { '@id': `${SITE_URL}/#developer` },
         ...(updatedAt ? { dateModified: updatedAt } : {}),
+        ...(version ? { version } : {}),
       },
       {
         '@type': 'Person',
@@ -84,7 +86,7 @@ function structuredData(lang, updatedAt) {
 }
 
 /** The <head> tags that describe the page to search engines and link previews. */
-export function headTags(lang, updatedAt = null) {
+export function headTags(lang, build = {}) {
   const url = pageUrl(lang);
   const title = t(lang, 'seo.title');
   const ogTitle = t(lang, 'hero.title');
@@ -129,7 +131,7 @@ export function headTags(lang, updatedAt = null) {
   if (lang === 'ar') {
     tags.push('<link rel="preload" href="/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />');
   }
-  tags.push(`<script type="application/ld+json">${structuredData(lang, updatedAt)}</script>`);
+  tags.push(`<script type="application/ld+json">${structuredData(lang, build)}</script>`);
   return tags.join('\n    ');
 }
 
@@ -159,20 +161,36 @@ function translateMarkup(html, lang) {
     });
 }
 
-/** The footer's "Last updated" date, or the line hidden when the date is unknown. */
-function fillLastUpdated(html, lang, updatedAt) {
-  if (!updatedAt) return html.replace('id="last-updated-row"', 'id="last-updated-row" hidden');
-  return html.replace(
-    '<time class="dev-updated" datetime="" data-last-updated></time>',
-    `<time class="dev-updated" datetime="${updatedAt}" data-last-updated>${esc(fmtDayDate(lang, updatedAt))}</time>`,
+const hide = (html, id) => html.replace(`id="${id}"`, `id="${id}" hidden`);
+
+/**
+ * The footer's build details: date and time of the last update, version and build number.
+ * A part whose value is unknown is hidden.
+ */
+function fillBuildInfo(html, lang, { updatedAt, version, build, commit } = {}) {
+  if (updatedAt) {
+    html = html.replace(
+      '<time class="dev-updated" datetime="" data-last-updated></time>',
+      `<time class="dev-updated" datetime="${updatedAt}" data-last-updated>${esc(fmtDayDate(lang, updatedAt, true))}</time>`,
+    );
+  } else html = hide(html, 'last-updated-row');
+  if (!version) return hide(html, 'build-row');
+  html = html.replace(
+    '<strong class="dev-version" dir="ltr" data-build-version></strong>',
+    `<strong class="dev-version" dir="ltr" data-build-version${commit ? ` title="commit ${commit.slice(0, 7)}"` : ''}>${esc(version)}</strong>`,
   );
+  if (!build) return hide(html, 'build-number');
+  return html.replace('<strong dir="ltr" data-build-number></strong>', `<strong dir="ltr" data-build-number>${build}</strong>`);
 }
 
-/** The full survey page for one language, from the views/index.html template. */
-export function renderSurveyPage(template, lang, { updatedAt = null } = {}) {
-  let html = template.replace('<!-- seo -->', headTags(lang, updatedAt));
+/**
+ * The full survey page for one language, from the views/index.html template.
+ * `build`: { version, build, commit, updatedAt } from src/build-info.js.
+ */
+export function renderSurveyPage(template, lang, { build = {} } = {}) {
+  let html = template.replace('<!-- seo -->', headTags(lang, build));
   html = html.replace(/<html lang="[^"]*" dir="[^"]*"/, `<html lang="${lang}" dir="${LANGS[lang].dir}"`);
-  html = fillLastUpdated(html, lang, updatedAt);
+  html = fillBuildInfo(html, lang, build);
   return lang === 'en' ? html : translateMarkup(html, lang);
 }
 

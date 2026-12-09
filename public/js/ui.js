@@ -51,7 +51,7 @@ export function applyI18n(scope = document) {
     if (!el.hasAttribute('data-i18n-aria')) el.setAttribute('aria-label', v);
   });
   scope.querySelectorAll('time[data-last-updated]').forEach((el) => {
-    if (el.dateTime) el.textContent = fmtDayDate(lang, el.dateTime);
+    if (el.dateTime) el.textContent = fmtDayDate(lang, el.dateTime, true);
   });
   if (scope === document && root.dataset.docTitle) document.title = t(root.dataset.docTitle);
 }
