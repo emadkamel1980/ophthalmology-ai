@@ -9,6 +9,7 @@ Times are Cairo time.
 
 | Version | Build | Date | Changes |
 |---|---|---|---|
+| 1.8.1 | 15 | 2026-12-09 | Privacy statement on the survey: a second paragraph saying that, for transparency, security and fraud prevention, technical data (IP address, device type, browser, approximate location) is recorded with each survey and is not meant to breach privacy or used for commercial purposes. |
 | 1.8.0 | 14 | 2026-12-09 | Dashboard security details for every response: IP address, country and region, internet provider, VPN / proxy / Tor detection with the VPN's name (proxycheck.io), operating system and version, device type and model, browser and version, and the time from opening the survey to sending it. New **Visitors (not registered)** tab: everyone who opened the survey without sending it, with the same details, how far they got, statistics, filters, CSV export and deletion. None of this is shown on the survey page. |
 | 1.7.0 | 13 | 2026-12-09 | Footer: the time of the last update next to its date, the version and the build number. This changelog. |
 | 1.6.0 | 12 | 2026-12-09 11:26 | Electrophysiology devices (ERG, VEP, EOG) in the devices question, and the makers of these systems (Diagnosys, LKC Technologies, Metrovision, Roland Consult) with their logos. |
@@ -35,6 +36,7 @@ Times are Cairo time.
 
 | الإصدار | البناء | التاريخ | التعديلات |
 |---|---|---|---|
+| 1.8.1 | 15 | 2026-12-09 | بيان الخصوصية في الاستبيان: فقرة ثانية تذكر أنه للشفافية ولأغراض الأمان ومنع الاحتيال تُسجَّل بيانات تقنية مع كل استبيان (عنوان الـ IP ونوع الجهاز والمتصفح والموقع التقريبي)، ولا تهدف إلى خرق الخصوصية ولا تُجمع لأغراض تجارية. |
 | 1.8.0 | 14 | 2026-12-09 | بيانات أمان لكل إجابة في لوحة الإدارة: عنوان IP، والدولة والإقليم، ومزوّد الإنترنت، وكشف استخدام VPN أو بروكسي أو Tor مع اسم الـ VPN (proxycheck.io)، ونظام التشغيل وإصداره، ونوع الجهاز وطرازه، والمتصفح وإصداره، والمدة من فتح الاستبيان حتى إرساله. تبويب جديد **الزوار (غير المسجلين)**: كل من فتح الاستبيان دون إرساله بنفس البيانات، ونسبة ما أكمله، مع إحصاءات وفلاتر وتصدير CSV وحذف. لا يظهر شيء من ذلك في صفحة الاستبيان. |
 | 1.7.0 | 13 | 2026-12-09 | أسفل الصفحة: وقت آخر تحديث بجوار تاريخه، ورقم الإصدار، ورقم البناء. إضافة سجل التعديلات هذا. |
 | 1.6.0 | 12 | 2026-12-09 11:26 | أجهزة رسم الشبكية والفحوصات الكهربية (ERG وVEP وEOG) في سؤال الأجهزة، والشركات المصنّعة لها (Diagnosys وLKC Technologies وMetrovision وRoland Consult) بشعاراتها. |

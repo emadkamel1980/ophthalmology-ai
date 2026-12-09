@@ -89,6 +89,7 @@ const en = {
   'f.betaTrial.yes': 'I agree',
   'f.betaTrial.no': 'I do not agree',
   'f.privacyNote': 'All data is treated with a high degree of privacy and confidentiality, and is not intended for any marketing or commercial activity. The information is collected purely for scientific research, to develop an AI model that serves doctors in ophthalmology and eye surgery.',
+  'f.privacyTech': 'For transparency, security and fraud prevention, technical data is recorded with each survey, such as the IP address, device type, browser and approximate location. This data is not intended to breach privacy, and it is not collected for commercial purposes.',
   'f.consent':
     'I agree that my answers and contact details may be stored and used to develop this ophthalmology AI project, and that I may be contacted about it.',
   'f.submit': 'Submit my answers',
@@ -532,6 +533,7 @@ const ar = {
   'f.betaTrial.yes': 'موافق',
   'f.betaTrial.no': 'غير موافق',
   'f.privacyNote': 'جميع البيانات تحظى بقدر عالٍ من الخصوصية والسرية، وليس من غرضها أي أنشطة تسويقية أو تجارية. جمع المعلومات غرضه بحثي وعلمي بحت، لتطوير نموذج ذكاء اصطناعي يخدم الأطباء في مجال طب وجراحة العيون.',
+  'f.privacyTech': 'للشفافية ولأغراض الأمان ومنع الاحتيال، تُسجَّل بيانات تقنية مع كل استبيان: مثل عنوان الـ IP ونوع الجهاز والمتصفح والموقع التقريبي، ولا تهدف هذه البيانات إلى خرق الخصوصية أو جمع هذه البيانات لأغراض تجارية.',
   'f.consent':
     'أوافق على حفظ إجاباتي وبيانات التواصل الخاصة بي واستخدامها في تطوير مشروع الذكاء الاصطناعي لطب العيون، وعلى التواصل معي بخصوصه.',
   'f.submit': 'إرسال الإجابات',
@@ -938,6 +940,7 @@ const fr = {
   'f.betaTrial.yes': 'J’accepte',
   'f.betaTrial.no': 'Je n’accepte pas',
   'f.privacyNote': 'Toutes les données bénéficient d’un haut niveau de confidentialité et ne sont destinées à aucune activité marketing ou commerciale. Les informations sont recueillies à des fins purement scientifiques et de recherche, pour développer un modèle d’IA au service des médecins en ophtalmologie et en chirurgie oculaire.',
+  'f.privacyTech': 'Par souci de transparence, de sécurité et de prévention de la fraude, des données techniques sont enregistrées avec chaque questionnaire, comme l’adresse IP, le type d’appareil, le navigateur et la localisation approximative. Ces données ne visent pas à porter atteinte à la vie privée et ne sont pas collectées à des fins commerciales.',
   'f.consent':
     'J’accepte que mes réponses et mes coordonnées soient conservées et utilisées pour le développement de ce projet d’IA en ophtalmologie, et que l’on me contacte à ce sujet.',
   'f.submit': 'Envoyer mes réponses',

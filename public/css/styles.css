@@ -1211,6 +1211,11 @@ input.ltr-field {
 .privacy-note p {
   margin: 0;
 }
+.privacy-note .privacy-text {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
 .form-actions {
   display: grid;
   gap: 16px;
