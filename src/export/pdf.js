@@ -56,6 +56,7 @@ class Writer {
   use(font, size, color = C.ink) {
     this.doc.font(font).fontSize(size).fillColor(color);
     this.size = size;
+    this.color = color;
     return this;
   }
 
@@ -185,6 +186,8 @@ class Writer {
   ensure(h) {
     if (this.y + h > this.bottom) {
       this.doc.addPage();
+      // A new page starts with black text: restore the current colour.
+      if (this.color) this.doc.fillColor(this.color);
       this.y = this.top;
       return true;
     }

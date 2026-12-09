@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "node scripts/build-info.js",
+  "buildCommand": "node scripts/build-info.js && node scripts/pdf-assets.js",
   "headers": [
     {
       "source": "/:dir(css|js|img|fonts)/:file*",

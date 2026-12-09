@@ -9,9 +9,24 @@ import { ROOT } from '../config.js';
 import { AI_TOOL_LOGOS, AI_TOOL_ICONS, MAKER_LOGOS, MAKER_ICONS } from '../../public/js/tool-logos.js';
 import { ICONS } from '../../public/js/icons.js';
 
-const LOGO_DIR = path.join(ROOT, 'public', 'img', 'ai');
-const MAKER_DIR = path.join(ROOT, 'public', 'img', 'makers');
+// Vercel leaves public/ out of the server function, so each deploy copies the logos to
+// assets/pdf-logos/ (scripts/pdf-assets.js). A normal server reads them from public/img/.
+const PDF_LOGOS = path.join(ROOT, 'assets', 'pdf-logos');
+const logoDir = (sub) => {
+  const copy = path.join(PDF_LOGOS, sub);
+  return fs.existsSync(copy) ? copy : path.join(ROOT, 'public', 'img', sub);
+};
+const LOGO_DIR = logoDir('ai');
+const MAKER_DIR = logoDir('makers');
 const cache = new Map();
+
+// A logo that cannot be read is drawn as a neutral icon, so the export never fails because of it.
+const warned = new Set();
+function missing(file, err) {
+  if (warned.has(file)) return;
+  warned.add(file);
+  console.warn(`PDF export: logo ${file} could not be read (${err.code || err.message}); a neutral icon is used`);
+}
 
 function attrs(tag) {
   const out = {};
@@ -56,10 +71,20 @@ function parseSvg(src, file) {
   return { kind: 'svg', box, gradients, paths };
 }
 
+/** The parsed logo, or null if its file cannot be read. */
 function load(file) {
   if (!cache.has(file)) {
     const full = path.join(LOGO_DIR, file);
-    cache.set(file, file.endsWith('.svg') ? parseSvg(fs.readFileSync(full, 'utf8'), file) : { kind: 'image', src: full });
+    try {
+      if (file.endsWith('.svg')) cache.set(file, parseSvg(fs.readFileSync(full, 'utf8'), file));
+      else {
+        fs.accessSync(full, fs.constants.R_OK);
+        cache.set(file, { kind: 'image', src: full });
+      }
+    } catch (err) {
+      missing(file, err);
+      cache.set(file, null);
+    }
   }
   return cache.get(file);
 }
@@ -90,11 +115,11 @@ function drawIcon(doc, name, x, y, size, color) {
 /** Draws the logo (or neutral icon) for `tool` in the square (x, y, size). */
 export function drawToolLogo(doc, tool, x, y, size, iconColor = '#55657E') {
   const def = AI_TOOL_LOGOS[tool];
-  if (!def) {
+  const logo = def ? load(def.file) : null;
+  if (!logo) {
     drawIcon(doc, AI_TOOL_ICONS[tool] || 'plus', x, y, size, iconColor);
     return;
   }
-  const logo = load(def.file);
   doc.save();
   if (logo.kind === 'image') {
     if (def.appIcon) doc.roundedRect(x, y, size, size, size * 0.24).clip();
@@ -126,15 +151,20 @@ function makerImage(key) {
   if (!file) return null;
   if (!makerSizes.has(file)) {
     const src = path.join(MAKER_DIR, file);
-    const head = Buffer.alloc(24);
-    const fd = fs.openSync(src, 'r');
     try {
-      fs.readSync(fd, head, 0, 24, 0);
-    } finally {
-      fs.closeSync(fd);
+      const head = Buffer.alloc(24);
+      const fd = fs.openSync(src, 'r');
+      try {
+        fs.readSync(fd, head, 0, 24, 0);
+      } finally {
+        fs.closeSync(fd);
+      }
+      if (head.toString('latin1', 12, 16) !== 'IHDR') throw new Error(`${file}: not a PNG`);
+      makerSizes.set(file, { src, w: head.readUInt32BE(16), h: head.readUInt32BE(20) });
+    } catch (err) {
+      missing(file, err);
+      makerSizes.set(file, null);
     }
-    if (head.toString('latin1', 12, 16) !== 'IHDR') throw new Error(`${file}: not a PNG`);
-    makerSizes.set(file, { src, w: head.readUInt32BE(16), h: head.readUInt32BE(20) });
   }
   return makerSizes.get(file);
 }

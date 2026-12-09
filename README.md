@@ -83,7 +83,7 @@ Copy `.env.example` to `.env` and adjust as needed:
 
 Vercel's disk is temporary, so on Vercel the app keeps responses, the admin password, sessions and rate limits in **Upstash Redis** (free tier available) instead of `data/`.
 
-1. Import the GitHub repository in Vercel (**Add New → Project**). No build settings are needed: Vercel detects Express, runs `server.js` as a function and serves `public/` from its CDN (`vercel.json` adds security headers to those files; the pages in `views/` are served by the function).
+1. Import the GitHub repository in Vercel (**Add New → Project**). No build settings are needed: Vercel detects Express, runs `server.js` as a function and serves `public/` from its CDN (`vercel.json` adds security headers to those files; the pages in `views/` are served by the function). The function cannot read files in `public/`, so before each deploy the build command in `vercel.json` copies the AI tool and manufacturer logos that the PDF export draws to `assets/pdf-logos/` (`scripts/pdf-assets.js`); it also records the version and build number (`scripts/build-info.js`).
 2. In the project, open **Storage → Upstash (Redis) → Create/Connect** and connect the database to the project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 3. In **Settings → Environment Variables**, add `ADMIN_PASSWORD` (at least 10 characters). It is used the first time someone signs in; change the password later from the dashboard.
 4. **Redeploy** (Deployments → ⋯ → Redeploy) so the new variables are used. Every push to `main` then deploys automatically.
@@ -140,7 +140,7 @@ src/build-info.js      Version, build number and last update shown in the footer
 src/auth.js            Password hashing, sessions, rate limiting
 src/backend.js         Chooses local files or Redis
 src/redis.js           Upstash Redis REST client; src/redis-store.js: the Redis versions of the above (Vercel)
-vercel.json            Security headers for files served by Vercel's CDN
+vercel.json            Build command run before each deploy, and security headers for files served by Vercel's CDN
 src/export/            CSV, XLSX (built-in writer) and PDF (Arabic shaping & bidi, AI and manufacturer logos)
 views/index.html       Survey page
 views/admin.html       Admin dashboard
@@ -152,6 +152,7 @@ public/css/            Styles (dark/light themes, RTL, responsive)
 public/img/ai/         AI product logos (trademarks of their owners; sources in NOTICE.txt)
 public/img/makers/     Device manufacturer logos (trademarks of their owners; sources in NOTICE.txt)
 assets/fonts/          IBM Plex Sans Arabic (SIL Open Font License), used for PDF export
+scripts/pdf-assets.js  Copies the logos the PDF export draws out of public/ at each Vercel deploy
 public/og-image.jpg    Link-preview image (1200×630) shown by WhatsApp, Messenger, Telegram, LinkedIn, X…
 public/favicon.ico, apple-touch-icon.png, site.webmanifest, img/icon-*.png   Browser and phone icons
 ```

@@ -9,6 +9,7 @@ Times are Cairo time.
 
 | Version | Build | Date | Changes |
 |---|---|---|---|
+| 1.8.2 | 16 | 2026-12-09 | PDF export works on the live site: Vercel leaves `public/` out of the server, so the AI tool and manufacturer logos the PDF draws are now copied to `assets/pdf-logos/` at each deploy, and a logo that cannot be read is drawn as a neutral icon instead of stopping the export. Headings that start a new PDF page keep their colour. |
 | 1.8.1 | 15 | 2026-12-09 | Privacy statement on the survey: a second paragraph saying that, for transparency, security and fraud prevention, technical data (IP address, device type, browser, approximate location) is recorded with each survey and is not meant to breach privacy or used for commercial purposes. |
 | 1.8.0 | 14 | 2026-12-09 | Dashboard security details for every response: IP address, country and region, internet provider, VPN / proxy / Tor detection with the VPN's name (proxycheck.io), operating system and version, device type and model, browser and version, and the time from opening the survey to sending it. New **Visitors (not registered)** tab: everyone who opened the survey without sending it, with the same details, how far they got, statistics, filters, CSV export and deletion. None of this is shown on the survey page. |
 | 1.7.0 | 13 | 2026-12-09 | Footer: the time of the last update next to its date, the version and the build number. This changelog. |
@@ -36,6 +37,7 @@ Times are Cairo time.
 
 | الإصدار | البناء | التاريخ | التعديلات |
 |---|---|---|---|
+| 1.8.2 | 16 | 2026-12-09 | إصلاح تصدير PDF على الموقع المنشور: لا يضم Vercel مجلد `public/` إلى الخادم، فصارت شعارات أدوات الذكاء الاصطناعي والشركات المصنّعة التي يرسمها ملف PDF تُنسخ إلى `assets/pdf-logos/` عند كل نشر، والشعار الذي تتعذّر قراءته يُرسم مكانه رمز محايد بدلاً من إيقاف التصدير. العناوين التي تبدأ بها صفحة جديدة في ملف PDF تحتفظ بلونها. |
 | 1.8.1 | 15 | 2026-12-09 | بيان الخصوصية في الاستبيان: فقرة ثانية تذكر أنه للشفافية ولأغراض الأمان ومنع الاحتيال تُسجَّل بيانات تقنية مع كل استبيان (عنوان الـ IP ونوع الجهاز والمتصفح والموقع التقريبي)، ولا تهدف إلى خرق الخصوصية ولا تُجمع لأغراض تجارية. |
 | 1.8.0 | 14 | 2026-12-09 | بيانات أمان لكل إجابة في لوحة الإدارة: عنوان IP، والدولة والإقليم، ومزوّد الإنترنت، وكشف استخدام VPN أو بروكسي أو Tor مع اسم الـ VPN (proxycheck.io)، ونظام التشغيل وإصداره، ونوع الجهاز وطرازه، والمتصفح وإصداره، والمدة من فتح الاستبيان حتى إرساله. تبويب جديد **الزوار (غير المسجلين)**: كل من فتح الاستبيان دون إرساله بنفس البيانات، ونسبة ما أكمله، مع إحصاءات وفلاتر وتصدير CSV وحذف. لا يظهر شيء من ذلك في صفحة الاستبيان. |
 | 1.7.0 | 13 | 2026-12-09 | أسفل الصفحة: وقت آخر تحديث بجوار تاريخه، ورقم الإصدار، ورقم البناء. إضافة سجل التعديلات هذا. |

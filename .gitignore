@@ -4,5 +4,6 @@ data/
 .env*.local
 *.tmp
 .vercel
-# Written during each deploy by scripts/build-info.js
+# Written during each deploy by scripts/build-info.js and scripts/pdf-assets.js
 src/build-info.json
+assets/pdf-logos/
