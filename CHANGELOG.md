@@ -9,6 +9,7 @@ Times are Cairo time.
 
 | Version | Build | Date | Changes |
 |---|---|---|---|
+| 1.8.0 | 14 | 2026-12-09 | Dashboard security details for every response: IP address, country and region, internet provider, VPN / proxy / Tor detection with the VPN's name (proxycheck.io), operating system and version, device type and model, browser and version, and the time from opening the survey to sending it. New **Visitors (not registered)** tab: everyone who opened the survey without sending it, with the same details, how far they got, statistics, filters, CSV export and deletion. None of this is shown on the survey page. |
 | 1.7.0 | 13 | 2026-12-09 | Footer: the time of the last update next to its date, the version and the build number. This changelog. |
 | 1.6.0 | 12 | 2026-12-09 11:26 | Electrophysiology devices (ERG, VEP, EOG) in the devices question, and the makers of these systems (Diagnosys, LKC Technologies, Metrovision, Roland Consult) with their logos. |
 | 1.5.0 | 11 | 2026-12-09 10:42 | Footer: the developer's social media links with each network's official logo, the location (Egypt, Cairo, Heliopolis) and the date of the last update. |
@@ -34,6 +35,7 @@ Times are Cairo time.
 
 | الإصدار | البناء | التاريخ | التعديلات |
 |---|---|---|---|
+| 1.8.0 | 14 | 2026-12-09 | بيانات أمان لكل إجابة في لوحة الإدارة: عنوان IP، والدولة والإقليم، ومزوّد الإنترنت، وكشف استخدام VPN أو بروكسي أو Tor مع اسم الـ VPN (proxycheck.io)، ونظام التشغيل وإصداره، ونوع الجهاز وطرازه، والمتصفح وإصداره، والمدة من فتح الاستبيان حتى إرساله. تبويب جديد **الزوار (غير المسجلين)**: كل من فتح الاستبيان دون إرساله بنفس البيانات، ونسبة ما أكمله، مع إحصاءات وفلاتر وتصدير CSV وحذف. لا يظهر شيء من ذلك في صفحة الاستبيان. |
 | 1.7.0 | 13 | 2026-12-09 | أسفل الصفحة: وقت آخر تحديث بجوار تاريخه، ورقم الإصدار، ورقم البناء. إضافة سجل التعديلات هذا. |
 | 1.6.0 | 12 | 2026-12-09 11:26 | أجهزة رسم الشبكية والفحوصات الكهربية (ERG وVEP وEOG) في سؤال الأجهزة، والشركات المصنّعة لها (Diagnosys وLKC Technologies وMetrovision وRoland Consult) بشعاراتها. |
 | 1.5.0 | 11 | 2026-12-09 10:42 | أسفل الصفحة: روابط وسائل التواصل الاجتماعي للمطور بالشعارات الرسمية، والموقع الجغرافي (مصر، القاهرة، مصر الجديدة)، وتاريخ آخر تحديث. |

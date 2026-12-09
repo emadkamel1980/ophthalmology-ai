@@ -1,6 +1,6 @@
 {
   "name": "ophthalmology-ai-survey",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "description": "Physician survey for an ophthalmology-specialised AI model, with a password-protected admin dashboard and CSV/XLSX/PDF export.",
   "type": "module",

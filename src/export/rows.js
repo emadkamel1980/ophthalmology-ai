@@ -1,5 +1,18 @@
 import { t, fmtDate, LANGS } from '../../public/js/i18n.js';
 import { MULTI_FIELDS, BETA_OPTIONS } from '../../public/js/schema.js';
+import {
+  hasSecurity,
+  countryName,
+  locationText,
+  regionName,
+  osText,
+  browserText,
+  deviceModel,
+  deviceText,
+  networkText,
+  vpnText,
+  timingText,
+} from '../../public/js/security-format.js';
 
 export const COLUMNS = [
   { key: 'index', label: 'col.index', width: 6 },
@@ -16,6 +29,17 @@ export const COLUMNS = [
   { key: 'desiredFeatures', label: 'col.desiredFeatures', width: 60 },
   { key: 'betaTrial', label: 'col.betaTrial', width: 20 },
   { key: 'lang', label: 'col.lang', width: 14 },
+  // Security details recorded when the response was sent (empty for older responses).
+  { key: 'ip', label: 'sec.ip', width: 18 },
+  { key: 'country', label: 'sec.country', width: 20 },
+  { key: 'region', label: 'sec.region', width: 26 },
+  { key: 'network', label: 'sec.network', width: 34 },
+  { key: 'vpn', label: 'sec.vpn', width: 40 },
+  { key: 'duration', label: 'sec.duration', width: 22 },
+  { key: 'deviceType', label: 'sec.deviceType', width: 22 },
+  { key: 'device', label: 'sec.device', width: 24 },
+  { key: 'os', label: 'sec.os', width: 18 },
+  { key: 'browser', label: 'sec.browser', width: 24 },
 ];
 
 const MULTI = Object.fromEntries(MULTI_FIELDS.map((f) => [f.key, f]));
@@ -50,6 +74,22 @@ export function buildRows(records, { lang, timeZone }) {
       betaTrial: BETA_OPTIONS.includes(r.betaTrial) ? t(lang, `beta.${r.betaTrial}`) : '',
       lang: LANGS[r.lang]?.label || r.lang || '',
     };
+    const s = r.security;
+    Object.assign(row, {
+      hasSecurity: hasSecurity(r),
+      ip: s?.ip || '',
+      country: s?.location?.country ? `${countryName(lang, s.location.country)} (${s.location.country})` : '',
+      region: [regionName(s), s?.location?.city].filter(Boolean).join(' · '),
+      location: hasSecurity(r) ? locationText(lang, s) : '',
+      network: networkText(s),
+      vpn: hasSecurity(r) ? vpnText(lang, s) : '',
+      duration: timingText(lang, s),
+      deviceType: s?.device?.type ? t(lang, `devtype.${s.device.type}`) : '',
+      device: deviceModel(s),
+      deviceFull: hasSecurity(r) ? deviceText(lang, s) : '',
+      os: osText(s),
+      browser: browserText(s),
+    });
     // For each multi-select field: keys (for logos), labels, and one joined string (for CSV / Excel).
     // Responses sent before a question existed have no keys and an empty string.
     for (const field of Object.keys(MULTI)) {

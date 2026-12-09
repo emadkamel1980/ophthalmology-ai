@@ -2,6 +2,8 @@ import { SUBSPECIALTIES, MULTI_FIELDS, BETA_OPTIONS } from './schema.js';
 import { fmtDate, fmtNum, fmtPct, fmtBytes, LANGS } from './i18n.js';
 import { initPrefs, onLangChange, t, getLang, h, icon } from './ui.js';
 import { toolLogo, makerLogo } from './logos.js';
+import { securityWords, securityCell, securitySection, copyButton, warnLine } from './admin-security.js';
+import { initVisitors } from './admin-visitors.js';
 
 const $ = (id) => document.getElementById(id);
 const DAY = 24 * 60 * 60 * 1000;
@@ -156,7 +158,39 @@ async function showDashboard() {
   $('login-view').hidden = true;
   $('dash-view').hidden = false;
   $('session-actions').hidden = false;
-  await Promise.all([load(), loadStorage()]);
+  showTab(location.hash === '#visitors' ? 'visitors' : 'responses', { keepHash: true });
+  await Promise.all([load(), loadStorage(), visitorsTab.load()]);
+}
+
+// ---------------------------------------------------------------------------
+// Tabs: Responses | Visitors (not registered)
+// ---------------------------------------------------------------------------
+const TABS = ['responses', 'visitors'];
+
+function showTab(name, { keepHash = false, focus = false } = {}) {
+  for (const tab of TABS) {
+    const active = tab === name;
+    const btn = $(`tab-${tab}`);
+    btn.setAttribute('aria-selected', String(active));
+    btn.tabIndex = active ? 0 : -1;
+    $(`panel-${tab}`).hidden = !active;
+    if (active && focus) btn.focus();
+  }
+  // The export buttons are for the responses; the Visitors tab has its own.
+  document.querySelector('.dash-head .export').hidden = name !== 'responses';
+  if (!keepHash) history.replaceState(null, '', name === 'visitors' ? '#visitors' : location.pathname + location.search);
+}
+
+function bindTabs() {
+  for (const tab of TABS) $(`tab-${tab}`).addEventListener('click', () => showTab(tab));
+  // Arrow keys move between tabs (left / right follow the reading direction).
+  $('tab-responses').parentElement.addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const current = TABS.findIndex((tab) => $(`tab-${tab}`).getAttribute('aria-selected') === 'true');
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : (current + 1) % TABS.length;
+    e.preventDefault();
+    showTab(TABS[next], { focus: true });
+  });
 }
 
 async function load() {
@@ -210,6 +244,7 @@ function apply({ keepPage = false } = {}) {
           ...Object.keys(MULTI).map((field) => multiText(r, field)),
           r.currentNeeds,
           r.desiredFeatures,
+          ...securityWords(r.security),
         ].join(' '),
       );
       if (!q.split(' ').every((part) => hay.includes(part))) return false;
@@ -219,6 +254,7 @@ function apply({ keepPage = false } = {}) {
   const cmp = SORTERS[state.sort.key] || SORTERS.date;
   rows = rows.sort((a, b) => (state.sort.dir === 'asc' ? cmp(a, b) : -cmp(a, b)));
   state.filtered = rows;
+  $('tab-count-responses').textContent = n(state.rows.length);
 
   const pages = Math.max(1, Math.ceil(rows.length / state.pageSize));
   if (!keepPage) state.page = 1;
@@ -362,6 +398,7 @@ const COLUMNS = [
   { key: 'name', label: 'col.name', sort: 'name' },
   { key: 'subspecialty', label: 'col.subspecialty', sort: 'subspecialty' },
   { key: 'contact', label: 'col.email', sort: 'email' },
+  { key: 'security', label: 'col.security' },
   { key: 'aiTools', label: 'col.aiTools' },
   { key: 'devices', label: 'col.devices' },
   { key: 'manufacturers', label: 'col.manufacturers' },
@@ -417,6 +454,7 @@ function renderTable() {
           h('span', { class: 'ltr', dir: 'ltr', text: r.email }),
           h('span', { class: 'ltr', dir: 'ltr', text: r.phone }),
         ),
+        h('td', { class: 'security', 'data-label': t('col.security') }, securityCell(r.security)),
         h('td', { 'data-label': t('col.aiTools') }, multiTags(r, 'aiTools')),
         h('td', { 'data-label': t('col.devices') }, multiTags(r, 'devices')),
         h('td', { 'data-label': t('col.manufacturers') }, multiTags(r, 'manufacturers')),
@@ -446,25 +484,6 @@ function renderPager() {
 // ---------------------------------------------------------------------------
 // Detail dialog
 // ---------------------------------------------------------------------------
-function copyButton(value) {
-  const btn = h('button', { type: 'button', class: 'btn btn-ghost' }, icon('copy'), h('span', { text: t('detail.copy') }));
-  btn.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      const ta = h('textarea', { class: 'sr-only' });
-      ta.value = value;
-      document.body.append(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    btn.lastChild.textContent = t('detail.copied');
-    setTimeout(() => (btn.lastChild.textContent = t('detail.copy')), 1500);
-  });
-  return btn;
-}
-
 function renderDetail() {
   const r = state.current;
   if (!r) return;
@@ -505,7 +524,32 @@ function renderDetail() {
       [h('dt', { text: t('col.desiredFeatures') }), h('dd', { class: 'long', dir: 'auto', text: r.desiredFeatures })],
       row('col.lang', LANGS[r.lang]?.label || r.lang || '—'),
     ),
+    securitySection(r.security, { ipNotes: sameIpNotes(r) }),
   );
+}
+
+/** Warnings under the IP address: other responses and unregistered visits from the same address. */
+function sameIpNotes(r) {
+  const ip = r.security?.ip;
+  if (!ip) return [];
+  const notes = [];
+  const same = state.rows.filter((x) => x.id !== r.id && x.security?.ip === ip).length;
+  if (same) {
+    notes.push(
+      warnLine(t('sec.sameIp', { n: n(same) }), t('sec.showSameIp'), () => {
+        $('flt-q').value = ip;
+        state.filters.q = ip;
+        $('detail-dialog').close();
+        apply();
+      }),
+    );
+  }
+  const visitors = visitorsTab.countByIp(ip);
+  if (visitors) notes.push(warnLine(t('vis.sameIp', { n: n(visitors) }), t('sec.showSameIp'), () => {
+    $('detail-dialog').close();
+    visitorsTab.showIp(ip);
+  }));
+  return notes;
 }
 
 function openDetail(id) {
@@ -1063,6 +1107,7 @@ function bind() {
 }
 
 function rerender() {
+  visitorsTab.rerender();
   renderFilterOptions();
   renderHead();
   if (!$('dash-view').hidden) apply({ keepPage: true });
@@ -1075,9 +1120,35 @@ function rerender() {
   }
 }
 
+const visitorsTab = initVisitors({
+  api,
+  handleError,
+  toast,
+  stat,
+  bars,
+  counts,
+  pctOf,
+  responses: () => state.rows,
+  showTab,
+  onCount: (count) => ($('tab-count-visitors').textContent = n(count)),
+  openResponse(id) {
+    showTab('responses');
+    openDetail(id);
+  },
+  showResponsesForIp(ip) {
+    showTab('responses');
+    $('flt-q').value = ip;
+    state.filters.q = ip;
+    apply();
+    $('flt-q').closest('.table-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+});
+
 async function start() {
   initPrefs();
   bind();
+  bindTabs();
+  visitorsTab.setup();
   renderFilterOptions();
   renderHead();
   onLangChange(rerender);

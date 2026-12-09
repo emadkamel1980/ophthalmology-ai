@@ -372,6 +372,19 @@ export function toPdf(rows, { lang, timeZone }) {
       ['col.devices', r.devicesList.join(rtl ? '، ' : ', ')],
       ['col.manufacturers', r.manufacturersList.join(rtl ? '، ' : ', ')],
       ['col.betaTrial', r.betaTrial],
+      // Security details, for responses that have them.
+      ...(r.hasSecurity
+        ? [
+            ['sec.ip', r.ip],
+            ['sec.location', r.location],
+            ['sec.network', r.network],
+            ['sec.vpn', r.vpn],
+            ['sec.duration', r.duration],
+            ['sec.device', r.deviceFull],
+            ['sec.os', r.os],
+            ['sec.browser', r.browser],
+          ]
+        : []),
     ];
     // Fields drawn as "logo + name" lists.
     const logoLists = { 'col.aiTools': ['aiTools', 'ai'], 'col.manufacturers': ['manufacturers', 'maker'] };
@@ -379,7 +392,7 @@ export function toPdf(rows, { lang, timeZone }) {
     for (const [key, value] of fields) {
       w.use('regular', 10, C.ink);
       const lh = w.lineHeight();
-      const lines = w.layout(value || '—', valueW, key === 'col.email' || key === 'col.phone' ? 'ltr' : docDir);
+      const lines = w.layout(value || '—', valueW, ['col.email', 'col.phone', 'sec.ip'].includes(key) ? 'ltr' : docDir);
       w.ensure(lh);
       const labelX = rtl ? w.right - 14 - labelW : w.left + 14;
       const valueX = rtl ? w.left : w.left + 14 + labelW + gap;

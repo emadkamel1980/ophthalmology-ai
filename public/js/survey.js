@@ -7,6 +7,55 @@ const DRAFT_KEY = 'oai.survey.draft';
 const form = document.getElementById('survey-form');
 const $ = (id) => document.getElementById(id);
 
+// Time spent on the survey, sent with the answers for the admin dashboard only (never shown here).
+// Kept in this tab's session storage, so reloading the page does not restart the count.
+const STARTED_KEY = 'oai.survey.startedAt';
+const ACTIVE_KEY = 'oai.survey.activeMs';
+const timing = (() => {
+  const now = Date.now();
+  let startedAt = Math.round(performance.timeOrigin || now);
+  let activeBefore = 0;
+  try {
+    const saved = Number(sessionStorage.getItem(STARTED_KEY));
+    if (saved > 0 && saved <= now) startedAt = saved;
+    else sessionStorage.setItem(STARTED_KEY, String(startedAt));
+    activeBefore = Math.max(0, Number(sessionStorage.getItem(ACTIVE_KEY)) || 0);
+  } catch {
+    /* storage unavailable: count from this page load */
+  }
+  // Time with the page on screen (not in a background tab or a minimised window).
+  let visibleSince = document.visibilityState === 'visible' ? 0 : null;
+  const active = () => activeBefore + (visibleSince === null ? 0 : performance.now() - visibleSince);
+  const save = () => {
+    try {
+      sessionStorage.setItem(ACTIVE_KEY, String(Math.round(active())));
+    } catch {
+      /* ignore */
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      if (visibleSince === null) visibleSince = performance.now();
+    } else if (visibleSince !== null) {
+      activeBefore = active();
+      visibleSince = null;
+      save();
+    }
+  });
+  window.addEventListener('pagehide', save);
+  return {
+    read: () => ({ durationMs: Date.now() - startedAt, activeMs: Math.round(active()) }),
+    clear: () => {
+      try {
+        sessionStorage.removeItem(STARTED_KEY);
+        sessionStorage.removeItem(ACTIVE_KEY);
+      } catch {
+        /* ignore */
+      }
+    },
+  };
+})();
+
 // Multi-select questions shown as chip groups. `wide` options take a full row on phones.
 const groupLabel = (prefix) => (key) => (key === 'misc' ? 'group.misc' : `${prefix}.${key}`);
 const MULTI = {
@@ -183,6 +232,7 @@ const PROGRESS_ITEMS = [
 function updateProgress(errors) {
   const done = PROGRESS_ITEMS.filter((keys) => keys.every((k) => !errors[k])).length;
   const pct = Math.round((done / PROGRESS_ITEMS.length) * 100);
+  state.progress = pct;
   const bar = $('progress-bar');
   bar.setAttribute('aria-valuenow', String(pct));
   bar.querySelector('.progress-fill').style.setProperty('--p', `${pct}%`);
@@ -292,6 +342,84 @@ function focusFirstError() {
   setTimeout(() => target?.focus({ preventScroll: true }), 350);
 }
 
+/**
+ * Technical details sent with the answers for the security record (seen only in the admin
+ * dashboard): time zone, languages, screen size and, in Chromium browsers, the client hints
+ * that give the exact system version and phone model. Nothing here is shown on the page.
+ */
+async function clientInfo() {
+  const info = {
+    ...timing.read(),
+    automated: navigator.webdriver === true,
+    languages: [...(navigator.languages || [navigator.language])].filter(Boolean).slice(0, 5),
+    screen: `${window.screen.width}x${window.screen.height}`,
+    touch: navigator.maxTouchPoints || 0,
+  };
+  try {
+    info.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    /* ignore */
+  }
+  const uad = navigator.userAgentData;
+  if (uad) {
+    info.hints = { platform: uad.platform, mobile: uad.mobile, brands: uad.brands };
+    try {
+      const timeout = new Promise((_, reject) => setTimeout(reject, 800));
+      const v = await Promise.race([uad.getHighEntropyValues(['platformVersion', 'model', 'fullVersionList']), timeout]);
+      info.hints = { platform: v.platform, platformVersion: v.platformVersion, model: v.model, mobile: v.mobile, brands: v.fullVersionList };
+    } catch {
+      /* keep the basic hints */
+    }
+  }
+  return info;
+}
+
+// ---------------------------------------------------------------------------
+// Visit record for the dashboard's "Visitors" tab: started when the page opens, updated with the
+// time spent and the progress when the page is hidden or closed, and linked to the response when
+// the survey is sent. Only technical details and the progress percentage are sent, never the
+// answers. A reload in the same tab continues the same visit.
+// ---------------------------------------------------------------------------
+const VISIT_KEY = 'oai.survey.visit';
+const visit = { id: null, done: false, last: '' };
+
+function sendVisit(extra = {}) {
+  if (!visit.id || visit.done) return;
+  const body = JSON.stringify({ ...timing.read(), progress: state.progress || 0, ...extra });
+  if (body === visit.last) return;
+  visit.last = body;
+  fetch(`/api/visits/${visit.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+}
+
+async function startVisit() {
+  try {
+    visit.id = sessionStorage.getItem(VISIT_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+  if (visit.id) {
+    sendVisit({ view: true });
+    return;
+  }
+  try {
+    const res = await fetch('/api/visits', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: getLang(), referrer: document.referrer, progress: state.progress || 0, client: await clientInfo() }),
+    });
+    if (res.status !== 201) return;
+    visit.id = (await res.json()).id;
+    sessionStorage.setItem(VISIT_KEY, visit.id);
+  } catch {
+    /* not recorded: the survey works the same */
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') sendVisit();
+});
+window.addEventListener('pagehide', () => sendVisit());
+
 async function onSubmit(e) {
   e.preventDefault();
   if (state.sending) return;
@@ -306,7 +434,7 @@ async function onSubmit(e) {
   }
 
   setSending(true);
-  const payload = { ...readForm(), lang: getLang(), website: els.website.value };
+  const payload = { ...readForm(), lang: getLang(), website: els.website.value, client: await clientInfo(), visitId: visit.id || undefined };
   try {
     const res = await fetch('/api/responses', {
       method: 'POST',
@@ -340,6 +468,13 @@ function onSuccess(name) {
   } catch {
     /* ignore */
   }
+  timing.clear();
+  visit.done = true;
+  try {
+    sessionStorage.removeItem(VISIT_KEY);
+  } catch {
+    /* ignore */
+  }
   form.hidden = true;
   $('progress').hidden = true;
   const success = $('success');
@@ -358,6 +493,7 @@ renderSubspecialties();
 renderAllChoices();
 restoreDraft();
 renderSubspecialties();
+startVisit();
 $('year').textContent = String(new Date().getFullYear());
 
 form.addEventListener('input', (e) => {

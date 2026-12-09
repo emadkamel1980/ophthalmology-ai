@@ -11,6 +11,8 @@ import { passwordProblem } from './src/auth.js';
 import { buildExport } from './src/export/index.js';
 import { makeBackup, sanitizeRecord, MAX_IMPORT_BATCH } from './src/backup.js';
 import { validateSubmission } from './public/js/schema.js';
+import { collectSecurity } from './src/security-info.js';
+import { VISIT_ID, isCrawler, newVisit, applyVisitUpdate, markSubmitted } from './src/visits.js';
 import { normalizeLang } from './public/js/i18n.js';
 
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -27,7 +29,7 @@ if (!backend) {
       'KV_REST_API_URL and KV_REST_API_TOKEN are set, then redeploy. The API answers 503 until then.',
   );
 }
-const { store, credentials, sessions, loginGuard, submitLimiter } = backend || {};
+const { store, credentials, sessions, loginGuard, submitLimiter, visits, visitLimiter, visitUpdateLimiter, ipCache } = backend || {};
 
 /**
  * Makes sure an admin password exists (from ADMIN_PASSWORD on first use).
@@ -243,10 +245,44 @@ api.post(
       createdAt: new Date().toISOString(),
       lang: normalizeLang(body.lang),
       ...value,
+      // IP address, device, browser, location and VPN check: shown only in the admin dashboard.
+      security: await collectSecurity(req, body.client, { cache: ipCache }),
     };
     // add() re-checks the email, in case two submissions arrive at the same moment.
     if (!(await store.add(record))) return res.status(409).json({ error: 'duplicate' });
+    // The visit that led to this response is no longer an unregistered visitor.
+    if (typeof body.visitId === 'string' && VISIT_ID.test(body.visitId)) {
+      await visits.update(body.visitId, (v) => markSubmitted(v, record.id)).catch((err) => console.warn('Visit update failed:', err.message));
+    }
     res.status(201).json({ ok: true });
+  }),
+);
+
+// Visits of the survey page (dashboard "Visitors" tab). The page starts a visit when it opens and
+// updates it (time on the page, progress) when it is hidden or closed. Nothing is shown to visitors.
+api.post(
+  '/visits',
+  sameOrigin,
+  handle(async (req, res) => {
+    if (!config.visitTracking || isCrawler(req.get('user-agent'))) return res.status(204).end();
+    if (!(await visitLimiter.take(`visit:${clientIp(req)}`))) return res.status(429).json({ error: 'rate_limited' });
+    const body = req.body || {};
+    const security = await collectSecurity(req, body.client, { cache: ipCache });
+    const visit = newVisit({ id: crypto.randomUUID(), body, security, host: req.get('host') });
+    await visits.add(visit);
+    res.status(201).json({ id: visit.id });
+  }),
+);
+
+api.post(
+  '/visits/:id',
+  sameOrigin,
+  handle(async (req, res) => {
+    const id = String(req.params.id);
+    if (!config.visitTracking || !VISIT_ID.test(id)) return res.status(204).end();
+    if (!(await visitUpdateLimiter.take(`visit-update:${clientIp(req)}`))) return res.status(429).json({ error: 'rate_limited' });
+    const found = await visits.update(id, (v) => applyVisitUpdate(v, req.body || {}));
+    res.status(found ? 204 : 404).end();
   }),
 );
 
@@ -299,6 +335,35 @@ api.get(
   handle(async (req, res) => {
     const rows = [...(await store.all())].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     res.json({ responses: rows });
+  }),
+);
+
+api.get(
+  '/admin/visits',
+  requireAdmin,
+  handle(async (req, res) => {
+    const rows = [...(await visits.all())].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+    res.json({ visits: rows, tracking: config.visitTracking, max: config.visitsMax });
+  }),
+);
+
+api.delete(
+  '/admin/visits/:id',
+  requireAdmin,
+  handle(async (req, res) => {
+    const origin = req.get('origin');
+    if (origin && new URL(origin).host !== req.get('host')) return res.status(403).json({ error: 'forbidden_origin' });
+    if (!(await visits.remove(String(req.params.id)))) return res.status(404).json({ error: 'not_found' });
+    res.json({ ok: true });
+  }),
+);
+
+api.post(
+  '/admin/visits/clear',
+  sameOrigin,
+  requireAdmin,
+  handle(async (req, res) => {
+    res.json({ removed: await visits.clear() });
   }),
 );
 

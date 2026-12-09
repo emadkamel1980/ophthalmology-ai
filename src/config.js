@@ -50,6 +50,19 @@ export const config = {
   // Space set aside for the data, shown on the dashboard. Optional: without it the total is
   // the database's own limit (Upstash free plan: 256 MB) or, with local files, the free disk.
   storageLimitBytes: megabytes(process.env.STORAGE_LIMIT_MB),
+  // Security details recorded with each response (see src/security-info.js).
+  // VPN / proxy check on proxycheck.io (only the IP address is sent): on unless IP_CHECK=off.
+  ipCheck: (process.env.IP_CHECK || 'on').toLowerCase() !== 'off',
+  // Optional free proxycheck.io key: 1,000 checks a day instead of 100.
+  proxycheckKey: (process.env.PROXYCHECK_API_KEY || '').trim(),
+  ipCheckTimeoutMs: int(process.env.IP_CHECK_TIMEOUT_MS, 2500),
+  // Location headers added by the hosting platform: "vercel", "cloudflare" or "none". Only trust
+  // them behind that platform, as anyone can send these headers to a server reached directly.
+  geoHeaders: (process.env.GEO_HEADERS || (onVercel ? 'vercel' : 'none')).toLowerCase(),
+  // Visits of the survey page ("Visitors" tab of the dashboard): on unless VISIT_TRACKING=off.
+  visitTracking: (process.env.VISIT_TRACKING || 'on').toLowerCase() !== 'off',
+  visitsMax: int(process.env.VISITS_MAX, 3000), // only the newest visits are kept
+  visitLimitPerHour: int(process.env.VISIT_LIMIT_PER_HOUR, 60), // new visits per IP address
 };
 
 export const MIN_PASSWORD_LENGTH = 10;

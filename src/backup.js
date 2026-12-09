@@ -5,6 +5,7 @@
 import crypto from 'node:crypto';
 import { validateSubmission } from '../public/js/schema.js';
 import { normalizeLang } from '../public/js/i18n.js';
+import { sanitizeSecurity } from './security-info.js';
 
 export const BACKUP_FORMAT = 'ophthalmology-ai-survey-backup';
 export const BACKUP_VERSION = 1;
@@ -44,5 +45,9 @@ export function sanitizeRecord(raw) {
   }
 
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, record: { id, createdAt: createdAt.toISOString(), lang: normalizeLang(raw.lang), ...value } };
+  const security = sanitizeSecurity(raw.security);
+  return {
+    ok: true,
+    record: { id, createdAt: createdAt.toISOString(), lang: normalizeLang(raw.lang), ...value, ...(security ? { security } : {}) },
+  };
 }

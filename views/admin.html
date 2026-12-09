@@ -139,6 +139,20 @@
           </div>
         </div>
 
+        <div class="tabs" role="tablist" data-i18n-aria="tab.label">
+          <button class="tab" type="button" role="tab" id="tab-responses" aria-controls="panel-responses" aria-selected="true" data-tab="responses">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10M5 5v.01M5 12v.01M5 19v.01" /></svg>
+            <span data-i18n="tab.responses">Responses</span>
+            <span class="tab-count" id="tab-count-responses"></span>
+          </button>
+          <button class="tab" type="button" role="tab" id="tab-visitors" aria-controls="panel-visitors" aria-selected="false" tabindex="-1" data-tab="visitors">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><path d="M12 9a3 3 0 100 6 3 3 0 000-6z" /></svg>
+            <span data-i18n="tab.visitors">Visitors (not registered)</span>
+            <span class="tab-count" id="tab-count-visitors"></span>
+          </button>
+        </div>
+
+        <div id="panel-responses" role="tabpanel" aria-labelledby="tab-responses">
         <div class="stats" id="stats"></div>
 
         <div class="charts">
@@ -276,8 +290,134 @@
             </ul>
           </section>
         </div>
+        </div>
+
+        <div id="panel-visitors" role="tabpanel" aria-labelledby="tab-visitors" hidden>
+          <p class="muted vis-intro" data-i18n="vis.intro"></p>
+          <div class="stats" id="vis-stats"></div>
+
+          <div class="charts">
+            <div class="card chart">
+              <h2 data-i18n="vis.chart.countries">Countries</h2>
+              <div class="bars" id="vis-chart-country"></div>
+            </div>
+            <div class="card chart">
+              <h2 data-i18n="vis.chart.devices">Device types</h2>
+              <div class="bars" id="vis-chart-device"></div>
+            </div>
+            <div class="card chart">
+              <h2 data-i18n="vis.chart.os">Operating systems</h2>
+              <div class="bars" id="vis-chart-os"></div>
+            </div>
+            <div class="card chart">
+              <h2 data-i18n="vis.chart.browsers">Browsers</h2>
+              <div class="bars" id="vis-chart-browser"></div>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="toolbar" role="search">
+              <div class="search">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                <input class="input" type="search" id="vis-q" data-i18n-placeholder="vis.search" data-i18n-aria="vis.search" />
+              </div>
+              <select class="select" id="vis-show" data-i18n-aria="vis.col.status"></select>
+              <select class="select" id="vis-vpn" data-i18n-aria="sec.vpn"></select>
+              <select class="select" id="vis-device" data-i18n-aria="sec.deviceType"></select>
+              <label class="date-field">
+                <span data-i18n="filter.from">From</span>
+                <input class="input" type="date" id="vis-from" />
+              </label>
+              <label class="date-field">
+                <span data-i18n="filter.to">To</span>
+                <input class="input" type="date" id="vis-to" />
+              </label>
+              <button class="btn btn-sm btn-ghost" type="button" id="vis-reset">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                <span data-i18n="filter.reset">Reset</span>
+              </button>
+              <div class="vis-actions">
+                <button class="btn btn-sm" type="button" id="vis-csv">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>
+                  <span data-i18n="export.csv">CSV</span>
+                </button>
+                <button class="btn btn-sm btn-ghost icon-btn" type="button" id="vis-refresh" data-i18n-title="admin.refresh">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7" /></svg>
+                </button>
+                <button class="btn btn-sm btn-danger" type="button" id="vis-clear">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                  <span data-i18n="vis.clear">Delete all visitor records</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="results-line">
+              <span id="vis-count"></span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data">
+                <thead>
+                  <tr id="vis-thead"></tr>
+                </thead>
+                <tbody id="vis-tbody"></tbody>
+              </table>
+              <div class="empty" id="vis-empty" hidden>
+                <svg viewBox="0 0 64 64" aria-hidden="true" class="empty-eye">
+                  <path d="M4 32s10-18 28-18 28 18 28 18-10 18-28 18S4 32 4 32z" fill="none" stroke="currentColor" stroke-width="2.5" />
+                  <circle cx="32" cy="32" r="9" fill="none" stroke="currentColor" stroke-width="2.5" />
+                </svg>
+                <p id="vis-empty-text"></p>
+              </div>
+            </div>
+
+            <div class="pager" id="vis-pager">
+              <label class="page-size">
+                <span data-i18n="page.size">Rows per page</span>
+                <select class="select" id="vis-page-size">
+                  <option value="10">10</option>
+                  <option value="25" selected>25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+              </label>
+              <div class="page-nav">
+                <button class="btn btn-sm" type="button" id="vis-page-prev">
+                  <svg class="icon flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+                  <span class="hide-sm" data-i18n="page.prev">Previous</span>
+                </button>
+                <span id="vis-page-info" class="muted"></span>
+                <button class="btn btn-sm" type="button" id="vis-page-next">
+                  <span class="hide-sm" data-i18n="page.next">Next</span>
+                  <svg class="icon flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
+
+    <!-- Visitor detail -->
+    <dialog class="dialog" id="visit-dialog" aria-labelledby="visit-title">
+      <div class="dialog-head">
+        <div>
+          <p class="muted small" data-i18n="vis.detail.title">Visitor details</p>
+          <h2 id="visit-title"></h2>
+        </div>
+        <button class="btn btn-ghost btn-sm icon-btn" type="button" data-close data-i18n-title="detail.close">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <div class="dialog-body" id="visit-body"></div>
+      <div class="dialog-foot">
+        <button class="btn btn-danger btn-sm" type="button" id="visit-delete">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+          <span data-i18n="vis.delete">Delete visitor record</span>
+        </button>
+        <button class="btn btn-sm" type="button" data-close data-i18n="detail.close">Close</button>
+      </div>
+    </dialog>
 
     <!-- Response detail -->
     <dialog class="dialog" id="detail-dialog" aria-labelledby="detail-title">
